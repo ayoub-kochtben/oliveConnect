@@ -26,6 +26,17 @@ npm install                   # première fois seulement
 npm start
 ```
 
+**Port 8081 déjà pris sur le poste** (« Port 8081 was already in use », souvent Oracle) : choisir un autre port avec la
+variable `PORT_API`, **la même** pour l'API et pour l'interface (le relais `proxy.conf.mjs` la lit) :
+```bat
+:: Invite de commandes (cmd), dans chacune des deux fenêtres
+set PORT_API=8082
+```
+```powershell
+# PowerShell
+$env:PORT_API = "8082"
+```
+
 ## Tests
 ```bash
 cd backend  && ./mvnw test

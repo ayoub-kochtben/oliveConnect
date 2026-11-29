@@ -59,7 +59,7 @@ public class AlertesCollecteService {
             String vergerId, String nomVerger, Integer niveauMaturite,
             String agriculteurId, String nomAgriculteur, String telephoneAgriculteur,
             String demandeUrgenteId, String numeroDemandeUrgente, Instant datePriseEnCharge, Instant dateResolution,
-            List<EtapeTraitement> traitements) {
+            List<EtapeTraitement> traitements, boolean automatique, String numeroImport) {
 
         public record EtapeTraitement(String libelleStatut, Instant date, String nomAuteur, String commentaire) {
         }
@@ -199,7 +199,7 @@ public class AlertesCollecteService {
                     alerte.getDateResolution(),
                     alerte.getTraitements().stream().map(traitement -> new AlerteCollecteReponse.EtapeTraitement(
                             traitement.statut().getLibelle(), traitement.date(), traitement.nomAuteur(), traitement.commentaire()))
-                            .toList());
+                            .toList(), alerte.isAutomatique(), alerte.getNumeroImport());
         }).toList();
     }
 

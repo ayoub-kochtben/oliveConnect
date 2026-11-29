@@ -37,4 +37,7 @@ public interface UtilisateurRepository extends MongoRepository<Utilisateur, Stri
 
     /** Destinataires d'une notification envoyée à tout un rôle. */
     List<Utilisateur> findByRoleAndStatut(Role role, StatutCompte statut);
+
+    /** Responsables actifs rattachés à un pressoir (prévenus quand une tournée part vers leur pressoir). */
+    List<Utilisateur> findByRoleAndPressoirIdAndStatut(Role role, String pressoirId, StatutCompte statut);
 }

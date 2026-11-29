@@ -16,11 +16,9 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import tn.oliveconnect.compteur.CompteurService;
-import tn.oliveconnect.demande.DemandeRecolteRepository;
 import tn.oliveconnect.demande.DemandeRecolteService;
 import tn.oliveconnect.demande.DemandeRequete;
 import tn.oliveconnect.demande.DemandesCollecteService;
-import tn.oliveconnect.demande.StatutDemande;
 import tn.oliveconnect.demande.TypeRecolte;
 import tn.oliveconnect.parametres.Parametres;
 import tn.oliveconnect.parametres.ParametresService;
@@ -30,6 +28,7 @@ import tn.oliveconnect.referentiel.CategorieQualite;
 import tn.oliveconnect.referentiel.Pressoir;
 import tn.oliveconnect.referentiel.PressoirRepository;
 import tn.oliveconnect.ressource.TypeRessource;
+import tn.oliveconnect.tournee.EspaceChefEquipeService;
 import tn.oliveconnect.tournee.PlanificationRequete;
 import tn.oliveconnect.tournee.PlanificationService;
 import tn.oliveconnect.tournee.StatutTournee;
@@ -37,6 +36,7 @@ import tn.oliveconnect.tournee.Tournee;
 import tn.oliveconnect.tournee.TourneeRepository;
 import tn.oliveconnect.utilisateur.Utilisateur;
 import tn.oliveconnect.utilisateur.UtilisateurRepository;
+import tn.oliveconnect.verger.StatutRecolte;
 import tn.oliveconnect.verger.Verger;
 import tn.oliveconnect.verger.VergerRepository;
 
@@ -44,8 +44,8 @@ import tn.oliveconnect.verger.VergerRepository;
  * Données de démonstration du responsable du pressoir Fethi Ayadi (Huilerie El Amra), en développement seulement
  * et seulement si aucune réception n'existe :
  * - un historique de réceptions sur les 6 derniers jours (tournées déjà clôturées), pour l'historique et le tableau de bord ;
- * - une tournée d'aujourd'hui vers El Amra, marquée « livrée » comme si le chef d'équipe l'avait déclarée
- *   (son espace n'existe pas encore), dont les deux bennes attendent leur pesée.
+ * - une tournée d'aujourd'hui vers El Amra, démarrée, récoltée et livrée par le chef d'équipe (service de son espace)
+ *   ses deux bennes attendent leur pesée.
  */
 @Component
 @Profile("dev")
@@ -60,12 +60,12 @@ public class PressoirDemonstration implements ApplicationRunner {
     private final VergerRepository vergerRepository;
     private final ReceptionRepository receptionRepository;
     private final TourneeRepository tourneeRepository;
-    private final DemandeRecolteRepository demandeRepository;
     private final DemandeRecolteService demandeService;
     private final DemandesCollecteService demandesCollecteService;
     private final PlanificationService planificationService;
     private final ParametresService parametresService;
     private final CompteurService compteurService;
+    private final EspaceChefEquipeService chefEquipeService;
     private final Clock horloge;
 
     @Override
@@ -135,7 +135,7 @@ public class PressoirDemonstration implements ApplicationRunner {
         }
     }
 
-    /** Demande urgente d'aujourd'hui pour le Verger Est d'Ali, validée, planifiée vers El Amra, puis marquée livrée. */
+    /** Demande urgente d'aujourd'hui pour le Verger Est d'Ali, validée, planifiée vers El Amra, démarrée, récoltée et livrée. */
     private void tourneeLivreeAujourdhui(Pressoir pressoir, List<Verger> vergers, Utilisateur ali, Utilisateur salma) {
         LocalDate aujourdhui = LocalDate.now(horloge);
         Parametres.Campagne campagne = parametresService.actuels().campagne();
@@ -159,14 +159,11 @@ public class PressoirDemonstration implements ApplicationRunner {
         String tourneeId = planificationService.creer(new PlanificationRequete(aujourdhui, List.of(demande),
                 options.chefs().getLast().id(), pressoir.getId(), ressources, "Livraison avant midi."), salma.getId()).id();
 
-        // Démarrage et livraison : faits par le chef d'équipe dans son espace (à venir), simulés ici
+        // Démarrage, récolte et livraison faits par le chef d'équipe, avec le vrai service de son espace
         Tournee tournee = tourneeRepository.findById(tourneeId).orElseThrow();
-        tournee.changerStatut(StatutTournee.EN_COURS, horloge.instant(), tournee.getChefEquipeId(), null);
-        tournee.changerStatut(StatutTournee.LIVREE, horloge.instant(), tournee.getChefEquipeId(), null);
-        tourneeRepository.save(tournee);
-        demandeRepository.findById(demande).ifPresent(planifiee -> {
-            planifiee.changerStatut(StatutDemande.EN_COURS, horloge.instant(), tournee.getChefEquipeId(), null);
-            demandeRepository.save(planifiee);
-        });
+        Utilisateur chef = utilisateurRepository.findById(tournee.getChefEquipeId()).orElseThrow();
+        chefEquipeService.demarrer(tourneeId, null, chef);
+        chefEquipeService.saisir(tourneeId, 1, new EspaceChefEquipeService.SaisieRequete(3480, 100, StatutRecolte.RECOLTE), chef);
+        chefEquipeService.livrer(tourneeId, chef);
     }
 }

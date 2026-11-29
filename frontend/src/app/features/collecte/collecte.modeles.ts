@@ -141,6 +141,12 @@ export interface EtapeTournee {
   nomAgriculteur: string;
   type: TypeRecolte;
   quantiteEstimeeKg: number;
+  /** Saisi par le chef d'équipe sur le terrain (vide tant que la récolte du verger n'a pas commencé). */
+  quantiteRecolteeKg?: number | null;
+  avancementPourcent?: number | null;
+  statutVerger?: 'NON_MUR' | 'MUR' | 'EN_RECOLTE' | 'RECOLTE' | null;
+  retiree?: boolean | null;
+  motifRetrait?: string | null;
 }
 
 export interface Affectation {
@@ -165,10 +171,15 @@ export interface Tournee {
   etapes: EtapeTournee[];
   affectations: Affectation[];
   quantiteEstimeeKg: number;
+  quantiteRecolteeKg?: number;
+  avancementPourcent?: number;
   capaciteBennesKg: number;
   commentaire: string | null;
   motifAnnulation: string | null;
   annulable: boolean;
+  dateDepart?: string | null;
+  problemes?: { identifiant: string; libelleType: string; codeRessource: string | null; nomVerger: string | null; description: string; traite: boolean; nomTraitePar: string | null }[];
+  remplacements?: { ancienCode: string; nouveauCode: string; motif: string; nomAuteur: string }[];
   dateCreation: string;
   historique: { libelleNouveau: string; date: string; commentaire: string | null }[];
 }
@@ -202,6 +213,9 @@ export interface AlerteCollecte {
   datePriseEnCharge: string | null;
   dateResolution: string | null;
   traitements: { libelleStatut: string; date: string; nomAuteur: string | null; commentaire: string | null }[];
+  /** Alerte créée par l'import des relevés des capteurs (sans auteur). */
+  automatique?: boolean;
+  numeroImport?: string | null;
 }
 
 export type CompteursAlertes = Record<StatutAlerte, number>;

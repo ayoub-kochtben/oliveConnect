@@ -73,6 +73,12 @@ public class Alerte {
     /** Chaque action de la coopérative : nouvel état, date, auteur et commentaire envoyé à l'agriculteur. */
     private List<Traitement> traitements = new ArrayList<>();
 
+    /** Vrai pour une alerte créée par l'import des relevés des capteurs (maturité au-dessus du seuil), sans auteur. */
+    private boolean automatique;
+
+    /** Import qui a créé l'alerte automatique (IMP-0001…), vide sinon. */
+    private String numeroImport;
+
     /** Une action de la coopérative sur le signalement, gardée à vie. */
     public record Traitement(StatutAlerte statut, Instant date, String auteurId, String nomAuteur, String commentaire) {
     }

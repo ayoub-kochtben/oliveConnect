@@ -1,0 +1,6 @@
+[
+  { "code": "BN-10", "type": "BENNE", "nom": "Benne 4 t", "matricule": "BEN 110", "capaciteKg": 4000 },
+  { "code": "TR-07", "type": "TRACTEUR", "nom": "Deutz-Fahr 5100", "matricule": "8811 TU 230" },
+  { "code": "MAT-04", "type": "MATERIEL", "nom": "Bâches de séchage", "quantite": 25 },
+  { "code": "BN-01", "type": "TRACTEUR", "nom": "Type changé : ligne refusée" }
+]

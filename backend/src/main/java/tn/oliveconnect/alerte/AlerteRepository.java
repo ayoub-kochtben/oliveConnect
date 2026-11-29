@@ -17,4 +17,7 @@ public interface AlerteRepository extends MongoRepository<Alerte, String> {
     List<Alerte> findByStatutIn(Collection<StatutAlerte> statuts);
 
     boolean existsByVergerId(String vergerId);
+
+    /** Signalements pas encore résolus d'un verger (fiche du verger pour le chef d'équipe, alertes automatiques). */
+    List<Alerte> findByVergerIdAndStatutIn(String vergerId, Collection<StatutAlerte> statuts);
 }

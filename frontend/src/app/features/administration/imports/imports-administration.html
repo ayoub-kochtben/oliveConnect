@@ -1,0 +1,140 @@
+<header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+  <div>
+    <h1 class="text-3xl font-bold text-olive-900">Imports de données externes</h1>
+    <p class="mt-1 max-w-3xl text-gray-600">
+      Fichiers des systèmes externes (référentiel, météo, capteurs de maturité, système du pressoir) chargés automatiquement
+      à la fréquence des paramètres, après contrôle de chaque ligne.
+    </p>
+  </div>
+  <div class="flex shrink-0 gap-2">
+    <a routerLink="/administration/imports/sources" class="bouton-secondaire px-4 py-2 text-sm">Sources et formats</a>
+    <button type="button" class="bouton-principal px-4 py-2 text-sm" [disabled]="lancementEnCours()" (click)="lancer(null)">
+      {{ lancementEnCours() ? 'Import en cours…' : 'Lancer tous les imports maintenant' }}
+    </button>
+  </div>
+</header>
+
+@if (messageSucces(); as message) {
+  <p role="status" class="mt-5 rounded-lg bg-white px-4 py-3 text-sm text-olive-900 shadow-sm">✓ {{ message }}</p>
+}
+@if (messageErreur(); as message) {
+  <p role="alert" class="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ message }}</p>
+}
+
+<!-- État de chaque source (maquette IM1) -->
+<section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Sources">
+  @for (etat of sources(); track etat.source) {
+    <div class="flex flex-col rounded-2xl border bg-white p-5" [class]="etat.dernier && (etat.dernier.resultat === 'PARTIEL' || etat.dernier.resultat === 'FICHIER_REFUSE') ? 'border-amber-300' : 'border-gray-200'">
+      <div class="flex items-start justify-between gap-2">
+        <p class="font-semibold text-gray-900">{{ etat.libelle }}</p>
+        @if (etat.dernier; as dernier) {
+          <span class="rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap" [class]="couleurs[dernier.resultat]">{{ dernier.libelleResultat }}</span>
+        }
+      </div>
+      <p class="mt-0.5 text-xs text-gray-500">{{ etat.systeme }} · {{ etat.libelleFrequence.toLowerCase() }}</p>
+      <dl class="mt-3 space-y-1 text-sm">
+        <div class="flex justify-between gap-2"><dt class="text-gray-500">Dernier</dt>
+          <dd class="text-right">{{ etat.dernier ? (etat.dernier.debut | date: 'dd/MM HH:mm') + ' · ' + etat.dernier.lignesAcceptees + ' ligne(s)' : 'jamais' }}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-gray-500">Prochain</dt>
+          <dd class="text-right">{{ etat.prochainPassage ? (etat.prochainPassage | date: 'dd/MM HH:mm') : 'à la main' }}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-gray-500">En attente</dt><dd class="text-right font-semibold">{{ etat.fichiersEnAttente }} fichier(s)</dd></div>
+      </dl>
+      <button type="button" class="bouton-secondaire mt-4 py-2 text-sm" [disabled]="lancementEnCours()" (click)="lancer(etat.source)">Importer maintenant</button>
+    </div>
+  }
+</section>
+
+<!-- Journal -->
+<div class="mt-8 flex flex-wrap items-center gap-3">
+  <h2 class="mr-auto text-lg font-bold text-olive-900">Journal</h2>
+  <label class="sr-only" for="filtre-source">Source</label>
+  <select id="filtre-source" class="champ-filtre" (change)="filtrerSource($any($event.target).value)">
+    <option value="">Toutes les sources</option>
+    @for (choix of sourcesDisponibles; track choix.code) { <option [value]="choix.code">{{ choix.libelle }}</option> }
+  </select>
+  <label class="sr-only" for="filtre-resultat">Résultat</label>
+  <select id="filtre-resultat" class="champ-filtre" (change)="filtrerResultat($any($event.target).value)">
+    <option value="">Tous les résultats</option>
+    @for (choix of resultats; track choix.code) { <option [value]="choix.code">{{ choix.libelle }}</option> }
+  </select>
+</div>
+
+<div class="mt-3 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+        <tr><th class="px-4 py-3 font-semibold">N°</th><th class="px-4 py-3 font-semibold">Date</th><th class="px-4 py-3 font-semibold">Source</th>
+          <th class="px-4 py-3 font-semibold">Fichier</th><th class="px-4 py-3 text-right font-semibold">Acceptées</th><th class="px-4 py-3 text-right font-semibold">Refusées</th>
+          <th class="px-4 py-3 font-semibold">Résultat</th><th class="px-4 py-3 font-semibold">Lancé par</th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        @for (trace of journal()?.elements ?? []; track trace.id) {
+          <tr class="cursor-pointer hover:bg-olive-50" tabindex="0" (click)="selection.set(trace)" (keydown.enter)="selection.set(trace)">
+            <td class="px-4 py-3 font-mono font-semibold text-gray-900">{{ trace.numero }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">{{ trace.debut | date: 'dd/MM HH:mm' }}</td>
+            <td class="px-4 py-3">{{ trace.libelleSource }}</td>
+            <td class="px-4 py-3 font-mono text-xs">{{ trace.fichier ?? '—' }}</td>
+            <td class="px-4 py-3 text-right">{{ trace.lignesAcceptees }}</td>
+            <td class="px-4 py-3 text-right" [class.font-semibold]="trace.lignesRefusees > 0" [class.text-amber-800]="trace.lignesRefusees > 0">{{ trace.lignesRefusees }}</td>
+            <td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap" [class]="couleurs[trace.resultat]">{{ trace.libelleResultat }}</span></td>
+            <td class="px-4 py-3 text-gray-600">{{ trace.lancePar ?? 'Planificateur' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="px-4 py-10 text-center text-gray-500">{{ journal() === null ? 'Chargement…' : 'Aucun import pour ces filtres.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (journal(); as page) {
+    @if (page.totalElements > 0) {
+      <app-pagination [page]="page.page" [taille]="page.taille" [totalElements]="page.totalElements" [totalPages]="page.totalPages"
+        (changerPage)="this.page.set($event)" (changerTaille)="this.page.set(0)" />
+    }
+  }
+</div>
+
+<!-- Détail d'un import (maquette IM2) -->
+@if (selection(); as trace) {
+  <app-panneau-lateral [titre]="'Import ' + trace.numero + ' · ' + trace.libelleSource"
+    [sousTitre]="(trace.fichier ?? 'aucun fichier') + ' · ' + (trace.debut | date: 'dd/MM/yyyy à HH:mm') + ' · ' + duree(trace.dureeMillisecondes)" (fermer)="selection.set(null)">
+    <span class="rounded-full px-3 py-1 text-sm font-semibold" [class]="couleurs[trace.resultat]">{{ trace.libelleResultat }}</span>
+    @if (trace.raisonRefusFichier) {
+      <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ trace.raisonRefusFichier }}</p>
+    }
+    <div class="mt-5 grid grid-cols-3 gap-3">
+      <div class="rounded-2xl border border-gray-200 p-3"><p class="text-xs text-gray-500">Lignes lues</p><p class="mt-1 text-xl font-bold">{{ trace.lignesLues }}</p></div>
+      <div class="rounded-2xl border border-gray-200 p-3"><p class="text-xs text-gray-500">Acceptées</p><p class="mt-1 text-xl font-bold">{{ trace.lignesAcceptees }}</p></div>
+      <div class="rounded-2xl border p-3" [class]="trace.lignesRefusees > 0 ? 'border-amber-300' : 'border-gray-200'"><p class="text-xs text-gray-500">Refusées</p>
+        <p class="mt-1 text-xl font-bold" [class.text-amber-800]="trace.lignesRefusees > 0">{{ trace.lignesRefusees }}</p></div>
+    </div>
+    @if (trace.effets.length > 0) {
+      <h3 class="mt-6 font-semibold text-gray-900">Effets</h3>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
+        @for (effet of trace.effets; track $index) { <li>{{ effet }}</li> }
+      </ul>
+    }
+    @if (trace.refus.length > 0) {
+      <div class="mt-6 flex items-center justify-between">
+        <h3 class="font-semibold text-gray-900">Lignes refusées</h3>
+        <button type="button" class="bouton-secondaire px-3 py-1.5 text-xs" (click)="telechargerRefus(trace)">Exporter en CSV</button>
+      </div>
+      <div class="mt-2 overflow-x-auto rounded-lg border border-gray-200">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr><th class="px-3 py-2 font-semibold">Ligne</th><th class="px-3 py-2 font-semibold">Champ</th><th class="px-3 py-2 font-semibold">Valeur</th><th class="px-3 py-2 font-semibold">Raison</th></tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            @for (refus of trace.refus; track $index) {
+              <tr><td class="px-3 py-2">{{ refus.ligne }}</td><td class="px-3 py-2 font-mono text-xs">{{ refus.champ }}</td>
+                <td class="px-3 py-2">{{ refus.valeur }}</td><td class="px-3 py-2">{{ refus.raison }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-2 text-xs text-gray-500">Une ligne refusée n’est jamais enregistrée en partie ; les autres lignes du fichier sont gardées.</p>
+    }
+    @if (trace.archive) {
+      <p class="mt-6 text-xs text-gray-500">Fichier archivé : <span class="font-mono">data/{{ trace.archive }}</span></p>
+    }
+  </app-panneau-lateral>
+}

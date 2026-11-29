@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>OliveConnect — Maquettes : chef d'équipe, logistique, imports</title>
+<style>
+  /* Reprend les couleurs et formes réelles de l'application (styles.css : thème olive, Tailwind) */
+  :root { --o50:#f6f8f0; --o100:#e8f0d8; --o500:#7a9a35; --o700:#5b7a1e; --o900:#2f3e12; --g50:#f9fafb; --g100:#f3f4f6; --g200:#e5e7eb; --g300:#d1d5db; --g500:#6b7280; --g600:#4b5563; --g700:#374151; --g900:#111827; --red:#b91c1c; --amber:#92400e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 32px 40px; font-family:"Segoe UI",Arial,sans-serif; color:var(--g900); background:#fff; width:1760px; font-size:13px; }
+  h1 { margin:0; font-size:28px; color:var(--o900); }
+  .sub { color:var(--g600); margin:6px 0 18px; font-size:14px; }
+  h2.sec { font-size:20px; margin:30px 0 6px; padding-bottom:6px; border-bottom:2px solid var(--g200); color:var(--o900); }
+  .sec-note { color:var(--g600); margin:0 0 14px; font-size:13px; }
+  .row { display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start; }
+  .cap { font-size:13px; font-weight:700; margin:0 0 6px; } .cap span { font-weight:400; color:var(--g500); }
+  .note { font-size:11.5px; color:#555; background:#fffbe9; border:1px dashed #d9c27a; border-radius:6px; padding:6px 8px; margin-top:6px; }
+  .w-phone { width:390px; } .w-desk { width:830px; }
+
+  /* Cadres */
+  .phone { width:390px; height:800px; border:3px solid #333; border-radius:34px; overflow:hidden; background:var(--g50); position:relative; display:flex; flex-direction:column; }
+  .notch { position:absolute; top:0; left:50%; transform:translateX(-50%); width:120px; height:16px; background:#333; border-radius:0 0 12px 12px; z-index:5; }
+  .desk { width:830px; height:560px; border:3px solid #333; border-radius:10px; overflow:hidden; background:var(--g50); display:flex; flex-direction:column; }
+  .chrome { height:24px; background:#333; display:flex; align-items:center; gap:6px; padding:0 10px; flex:none; }
+  .chrome i { width:8px; height:8px; border-radius:50%; background:#888; } .chrome span { margin-left:10px; background:#555; color:#ddd; font-size:10px; padding:2px 10px; border-radius:4px; }
+
+  /* En-tête blanc de l'application (mise-en-page pressoir / collecte) */
+  .hdr { background:#fff; border-bottom:1px solid var(--g200); height:56px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; flex:none; }
+  .phone .hdr { padding-top:12px; height:66px; }
+  .logo { display:flex; align-items:center; gap:6px; font-weight:800; color:var(--o900); font-size:15px; }
+  .logo b { width:22px; height:22px; border-radius:7px; background:var(--o700); display:inline-block; position:relative; }
+  .logo b::after { content:""; position:absolute; left:6px; top:5px; width:10px; height:12px; border-radius:50%; background:#b9d47a; }
+  .tag { border-radius:999px; background:var(--o100); color:var(--o900); font-size:10.5px; font-weight:600; padding:3px 9px; }
+  .icons { display:flex; align-items:center; gap:6px; }
+  .ic { width:32px; height:32px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; color:var(--o700); font-weight:700; font-size:15px; position:relative; }
+  .ic.av { background:var(--o100); color:var(--o900); font-size:11px; }
+  .ic.bell::after { content:"2"; position:absolute; top:2px; right:1px; background:#dc2626; color:#fff; font-size:9px; border-radius:8px; padding:0 4px; line-height:13px; }
+  .out { border:1px solid var(--o700); color:var(--o700); border-radius:8px; padding:5px 9px; font-weight:600; font-size:11.5px; }
+  .topnav { display:flex; gap:2px; }
+  .topnav a { padding:6px 7px; border-radius:8px; font-weight:600; font-size:11.5px; color:var(--g600); }
+  .topnav a.on { background:var(--o100); color:var(--o900); }
+  .pill-red { background:#dc2626; color:#fff; border-radius:999px; font-size:10px; font-weight:700; padding:0 5px; margin-left:4px; }
+
+  /* Contenu */
+  .main { flex:1; overflow:hidden; padding:14px 14px 10px; display:flex; flex-direction:column; gap:10px; min-height:0; }
+  .desk .main { padding:16px 22px; }
+  .h1 { font-size:20px; font-weight:800; color:var(--o900); margin:0; } .muted { color:var(--g500); } .small { font-size:11.5px; }
+  .card { background:#fff; border:1px solid var(--g200); border-radius:16px; padding:12px; }
+  .card.hl { border-color:var(--o500); box-shadow:0 0 0 2px var(--o100); }
+  .card h3 { margin:0 0 6px; font-size:14px; color:var(--o900); }
+  .between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .kpi { background:#fff; border:1px solid var(--g200); border-radius:16px; padding:10px 12px; } .kpi p { margin:0; } .kpi .v { font-size:20px; font-weight:800; margin-top:2px; } .kpi .t { font-size:10.5px; font-weight:600; color:var(--o700); margin-top:2px; }
+  .badge { display:inline-block; border-radius:999px; padding:2px 8px; font-size:10.5px; font-weight:600; white-space:nowrap; }
+  .b-olive { background:var(--o100); color:var(--o900); } .b-amber { background:#fef3c7; color:var(--amber); } .b-red { background:#fee2e2; color:#991b1b; } .b-gray { background:var(--g100); color:var(--g700); } .b-blue { background:#dbeafe; color:#1e40af; } .b-violet { background:#ede9fe; color:#5b21b6; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; border-radius:8px; background:var(--o700); color:#fff; font-weight:600; padding:10px 14px; font-size:13px; }
+  .btn.sec { background:#fff; color:var(--o700); border:1px solid var(--o700); } .btn.red { background:#fff; color:var(--red); border:1px solid #fca5a5; } .btn.sm { padding:6px 10px; font-size:11.5px; } .btn.full { width:100%; }
+  .lbl { font-size:11.5px; font-weight:600; color:var(--g700); margin-bottom:3px; }
+  .inp { border:1px solid var(--g300); border-radius:8px; background:#fff; padding:8px 10px; color:var(--g900); display:flex; justify-content:space-between; align-items:center; }
+  .inp.ph { color:var(--g500); } .inp.err { border-color:#f87171; } .area { height:48px; align-items:flex-start; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--g300); border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:600; color:var(--g700); background:#fff; }
+  .chip.on { border-color:var(--o700); background:var(--o700); color:#fff; } .chip.off { opacity:.5; }
+  .seg { display:flex; background:var(--g100); border-radius:10px; padding:3px; } .seg div { flex:1; text-align:center; padding:6px 0; border-radius:8px; font-weight:600; color:var(--g600); font-size:12px; } .seg .on { background:#fff; color:var(--o900); box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .bar { height:7px; background:var(--g100); border-radius:6px; overflow:hidden; } .bar b { display:block; height:100%; background:var(--o700); }
+  .alert-r { border:1px solid #fecaca; background:#fef2f2; color:#991b1b; border-radius:8px; padding:8px 10px; font-size:12px; }
+  .alert-a { border:1px solid #fde68a; background:#fffbeb; color:var(--amber); border-radius:8px; padding:8px 10px; font-size:12px; }
+  .ok { background:#fff; border-radius:8px; padding:8px 10px; color:var(--o900); box-shadow:0 1px 2px rgba(0,0,0,.06); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:11.5px; background:#fff; }
+  th { text-align:left; background:var(--g50); color:var(--g500); font-size:10px; text-transform:uppercase; letter-spacing:.04em; padding:6px 8px; font-weight:600; }
+  td { padding:6px 8px; border-top:1px solid var(--g100); white-space:nowrap; } .mono { font-family:Consolas,monospace; font-weight:600; }
+  .tablecard { background:#fff; border:1px solid var(--g200); border-radius:16px; overflow:hidden; } .tablecard h4 { margin:0; padding:8px 12px; border-bottom:1px solid var(--g100); font-size:13px; }
+  .step { display:flex; gap:8px; align-items:flex-start; } .step .n { width:22px; height:22px; border-radius:50%; background:var(--o700); color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+  .step .n.done { background:var(--o100); color:var(--o900); } .step .n.todo { background:var(--g200); color:var(--g600); }
+  .check { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--g100); } .check i { width:18px; height:18px; border-radius:5px; border:2px solid var(--o700); flex:none; display:flex; align-items:center; justify-content:center; font-style:normal; color:#fff; font-size:11px; }
+  .check i.y { background:var(--o700); } .check i.x { border-color:#dc2626; background:#fee2e2; color:#dc2626; }
+  .map { background:repeating-linear-gradient(45deg,#eef2e6,#eef2e6 10px,#e6ecdc 10px,#e6ecdc 20px); border:1px solid var(--g200); border-radius:12px; position:relative; overflow:hidden; }
+  .pin { position:absolute; width:13px; height:13px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); border:2px solid #fff; box-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .p1 { background:#2e7d32; } .p2 { background:#c58b1c; } .p3 { background:#b23a3a; } .pp { background:#1e40af; }
+
+  /* Barre d'onglets du bas (téléphone) */
+  .tabs { flex:none; display:grid; background:#fff; border-top:1px solid var(--g200); padding:6px 0 10px; }
+  .tabs div { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; font-weight:600; color:var(--g500); }
+  .tabs i { width:20px; height:20px; border:2px solid currentColor; border-radius:6px; display:block; }
+  .tabs .on { color:var(--o700); }
+
+  /* Administration : menu foncé à gauche */
+  .app { flex:1; display:flex; min-height:0; }
+  .side { width:178px; background:var(--o900); color:#e8f0d8; padding:14px 10px; display:flex; flex-direction:column; gap:3px; flex:none; }
+  .side .t { font-size:9.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin:4px 8px 10px; }
+  .side a { padding:7px 10px; border-radius:8px; font-size:12px; } .side a.on { background:rgba(255,255,255,.15); color:#fff; font-weight:600; }
+  .side .logo { color:#fff; padding:0 8px; }
+
+  /* Calendrier fait maison (décision 20) */
+  .cal { display:grid; grid-template-columns:150px repeat(7,1fr); font-size:10.5px; background:#fff; border:1px solid var(--g200); border-radius:12px; overflow:hidden; }
+  .cal div { border-right:1px solid var(--g100); border-bottom:1px solid var(--g100); padding:4px 5px; min-height:27px; }
+  .cal .h { background:var(--g50); font-weight:700; color:var(--g600); } .cal .today { background:#f6f8f0; }
+  .ev { display:block; border-radius:4px; padding:1px 4px; font-size:9.5px; font-weight:700; background:var(--o100); color:var(--o900); border-left:3px solid var(--o700); }
+  .ev.x { background:repeating-linear-gradient(45deg,#fee2e2,#fee2e2 4px,#fff 4px,#fff 8px); color:#991b1b; border-left-color:#dc2626; }
+  .ev.c { background:#fef3c7; color:var(--amber); border-left-color:#d97706; }
+  .panel { position:absolute; top:24px; right:0; bottom:0; width:330px; background:#fff; border-left:1px solid var(--g200); box-shadow:-8px 0 24px rgba(0,0,0,.12); padding:14px; display:flex; flex-direction:column; gap:9px; }
+  .shade { position:absolute; inset:24px 0 0 0; background:rgba(17,24,39,.35); }
+  .rel { position:relative; }
+  .index { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 24px; font-size:12px; background:var(--g50); border:1px solid var(--g200); border-radius:10px; padding:12px 16px; }
+  .index b { color:var(--o900); display:block; margin-bottom:3px; }
+</style>
+</head>
+<body>
+<h1>OliveConnect — Maquettes : chef d'équipe, responsable logistique, imports automatiques</h1>
+<div class="sub">Maquettes complètes des trois parties restantes, dessinées avec le style réel de l'application (en-tête blanc, cartes arrondies, couleurs olive,
+barre d'onglets en bas sur téléphone, menu foncé de l'administration). Elles remplacent C1, M6, C2 (chef), D2, L1, L2 (logistique) et D4 (imports) de <code>wireframes.html</code>.</div>
+<div class="index">
+  <div><b>A. Chef d'équipe de récolte — téléphone (UC30–UC34)</b>CH1 Aujourd'hui · CH2 Vérification avant départ · CH3 Tournée en cours · CH4 Fiche d'un verger<br>CH5 Signaler un problème · CH6 Livraison au pressoir · CH7 Mes tournées (à venir / terminées) · CH8 Cas particuliers</div>
+  <div><b>B. Responsable logistique — ordinateur (UC40–UC42)</b>LG1 Accueil · LG2 Calendrier · LG3 Indisponibilité (panneau) · LG4 Remplacer une ressource<br>LG5 Ressources · LG6 Équipes · LG7 Approvisionnements · LG8 Calendrier sur téléphone</div>
+  <div><b>C. Imports automatiques — administration (UC63, UC70–UC71)</b>IM1 Imports : état des sources et journal · IM2 Détail d'un import et lignes refusées<br>IM3 Sources et formats attendus · IM4 Alerte de maturité automatique (vue collecte)</div>
+</div>
+
+<!-- ======================================================================= CHEF D'ÉQUIPE -->
+<h2 class="sec">A. Chef d'équipe de récolte — espace mobile <code>/chef-equipe</code></h2>
+<div class="sec-note">Même cadre que l'espace du pressoir : en-tête blanc (logo, cloche, aide « ? », initiales, déconnexion), barre de 4 onglets en bas sur téléphone,
+menu en haut sur ordinateur. Le chef n'agit que sur ses tournées et seulement le jour prévu.</div>
+<div class="row">
+
+  <!-- CH1 -->
+  <div class="w-phone">
+    <div class="cap">CH1 · Aujourd'hui <span>— UC30, UC31</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <div><p class="h1">Bonjour Karim</p><p class="muted" style="margin:2px 0 0">mardi 2 décembre 2026</p></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="color:var(--o900)">Première visite ?</b><div class="small muted">5 étapes pour démarrer et suivre une tournée.</div></div><span class="btn sm">Commencer</span></div>
+        <div class="card hl">
+          <div class="between"><b style="font-size:15px">Tournée <span class="mono">T-0042</span></b><span class="badge b-blue">Planifiée</span></div>
+          <div class="small muted" style="margin-top:3px">2 vergers · 4 700 kg estimés · → Huilerie El Amra</div>
+          <div class="chips" style="margin:8px 0"><span class="badge b-gray">🚜 TR-03</span><span class="badge b-gray">🧺 BN-12 · 2 t</span><span class="badge b-gray">🧺 BN-14 · 2 t</span><span class="badge b-gray">👷 Équipe A · 8</span></div>
+          <div class="alert-a" style="margin-bottom:8px">Consigne : accès par la piste nord, portail fermé après 17 h.</div>
+          <div class="step" style="margin-bottom:6px"><span class="n">1</span><div><b>Verger Nord</b> <span class="badge b-amber">Urgente</span><div class="small muted">Ali Ben Salah · 3 500 kg · Chemlali</div></div></div>
+          <div class="step"><span class="n">2</span><div><b>Verger Est</b><div class="small muted">Hela Gharbi · 1 200 kg · Chetoui</div></div></div>
+          <div class="btn full" style="margin-top:10px">▶ Démarrer la tournée</div>
+          <p class="small muted" style="margin:6px 0 0;text-align:center">Vérification des ressources avant le départ</p>
+        </div>
+        <div class="card"><div class="between"><b>Ven. 5 déc. · <span class="mono">T-0047</span></b><span class="badge b-blue">Planifiée</span></div><div class="small muted">3 vergers · 6 200 kg · Agareb</div></div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+  </div>
+
+  <!-- CH2 -->
+  <div class="w-phone">
+    <div class="cap">CH2 · Vérification avant le départ <span>— UC31</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <div><p class="small" style="margin:0;color:var(--o700);font-weight:600">← Aujourd'hui</p><p class="h1">Démarrer T-0042</p><p class="small muted" style="margin:2px 0 0">Cochez ce qui est présent au départ.</p></div>
+        <div class="card" style="padding:4px 12px">
+          <div class="check"><i class="y">✓</i><div style="flex:1"><b>Tracteur TR-03</b><div class="small muted">Massey Ferguson 375</div></div></div>
+          <div class="check"><i class="y">✓</i><div style="flex:1"><b>Benne BN-12</b><div class="small muted">2 000 kg</div></div></div>
+          <div class="check"><i class="x">!</i><div style="flex:1"><b>Benne BN-14</b><div class="small" style="color:#991b1b">Absente — signalée à la logistique</div></div></div>
+          <div class="check"><i class="y">✓</i><div style="flex:1"><b>Équipe A</b><div class="small muted">7 ouvriers présents sur 8</div></div><span class="inp" style="padding:4px 8px">7 ▾</span></div>
+          <div class="check"><i class="y">✓</i><div style="flex:1"><b>Matériel</b><div class="small muted">12 filets · 2 vibreurs</div></div></div>
+        </div>
+        <div class="alert-a">Une ressource manque : la tournée peut démarrer, le responsable logistique et le responsable de collecte sont prévenus pour la remplacer.</div>
+        <div><div class="lbl">Commentaire de départ (facultatif)</div><div class="inp area ph">Départ 7 h 30, BN-14 arrivera plus tard…</div></div>
+        <div style="flex:1"></div>
+        <div class="btn full">Confirmer le départ</div>
+        <div class="btn sec full">Annuler</div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+    <div class="note">Tournée → « En cours », demandes → « En cours », agriculteurs prévenus (notification + SMS). Refusé si ce n'est pas le jour prévu ou pas sa tournée.</div>
+  </div>
+
+  <!-- CH3 -->
+  <div class="w-phone">
+    <div class="cap">CH3 · Tournée en cours <span>— UC32, UC33</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <div class="between"><p class="h1">T-0042</p><span class="badge b-olive">En cours · 7 h 32</span></div>
+        <div class="card"><div class="between small"><span class="muted">Récolté</span><b>2 100 / 4 700 kg</b></div><div class="bar" style="margin-top:5px"><b style="width:45%"></b></div><div class="small muted" style="margin-top:4px">Bennes : 4 000 kg de capacité</div></div>
+        <div class="card hl">
+          <div class="between"><b>1. Verger Nord</b><span class="badge b-amber">En récolte</span></div>
+          <div class="small muted">Estimé 3 500 kg · <span style="color:var(--o700);font-weight:600">Fiche du verger ›</span></div>
+          <div class="lbl" style="margin-top:8px">Quantité récoltée (kg)</div>
+          <div style="display:flex;gap:6px"><div class="inp" style="flex:1">2 100</div><span class="btn sm">+ 100</span><span class="btn sm">+ 500</span></div>
+          <div class="lbl" style="margin-top:8px">Avancement</div>
+          <div class="chips"><span class="chip">25 %</span><span class="chip on">50 %</span><span class="chip">75 %</span><span class="chip">Terminé</span></div>
+          <div class="lbl" style="margin-top:8px">État du verger</div>
+          <div class="seg"><div>Mûr</div><div class="on">En récolte</div><div>Récolté</div></div>
+          <div class="btn full" style="margin-top:9px">Enregistrer</div>
+        </div>
+        <div class="card"><div class="between"><b>2. Verger Est</b><span class="badge b-gray">À venir</span></div><div class="small muted">1 200 kg estimés · 3,2 km</div></div>
+        <div style="flex:1"></div>
+        <div class="btn sec full">🚚 Livrer au pressoir</div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+    <div class="note">Chaque enregistrement prévient l'agriculteur (« 2 100 kg récoltés, 50 % ») ; le verger passe « en récolte » puis « récolté ». Quantité &lt; 0 ou &gt; 3 × estimée → refusée.</div>
+  </div>
+
+  <!-- CH4 -->
+  <div class="w-phone">
+    <div class="cap">CH4 · Fiche d'un verger de la tournée <span>— UC30</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <div><p class="small" style="margin:0;color:var(--o700);font-weight:600">← T-0042</p><p class="h1">Verger Nord</p><p class="small muted" style="margin:2px 0 0"><span class="mono">V-0012</span> · demande <span class="mono">D-0118</span> · urgente</p></div>
+        <div class="map" style="height:170px"><span class="pin p2" style="left:180px;top:70px"></span><span class="btn sm sec" style="position:absolute;right:8px;bottom:8px">Itinéraire ↗</span></div>
+        <div class="card small">
+          <div class="between"><span class="muted">Agriculteur</span><b>Ali Ben Salah</b></div>
+          <div class="between" style="margin-top:4px"><span class="muted">Téléphone</span><b style="color:var(--o700)">📞 +216 98 123 412</b></div>
+          <div class="between" style="margin-top:4px"><span class="muted">Variété · superficie</span><b>Chemlali · 4,5 ha</b></div>
+          <div class="between" style="margin-top:4px"><span class="muted">Maturité</span><b>82 %</b></div>
+          <div class="between" style="margin-top:4px"><span class="muted">Estimé</span><b>3 500 kg</b></div>
+        </div>
+        <div class="alert-r"><b>Signalement non résolu</b> · Ravageur (22/11) : « mouche de l'olive, rangée est »</div>
+        <div class="card small"><b>Commentaire de l'agriculteur</b><div class="muted" style="margin-top:3px">« Accès par la piste est, chien au portail. »</div></div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+  </div>
+
+  <!-- CH5 -->
+  <div class="w-phone">
+    <div class="cap">CH5 · Signaler un problème sur le terrain <span>— extension de UC32</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <p class="h1">Signaler un problème</p>
+        <div><div class="lbl">Tournée</div><div class="inp">T-0042 · aujourd'hui ▾</div></div>
+        <div><div class="lbl">Type de problème</div>
+          <div class="chips"><span class="chip on">Panne d'une ressource</span><span class="chip">Ressource absente</span><span class="chip">Accès impossible</span><span class="chip">Verger pas mûr</span><span class="chip">Météo</span><span class="chip">Autre</span></div></div>
+        <div><div class="lbl">Ressource concernée</div><div class="inp">🚜 TR-03 ▾</div></div>
+        <div><div class="lbl">Verger concerné (facultatif)</div><div class="inp ph">Aucun ▾</div></div>
+        <div><div class="lbl">Description</div><div class="inp area">Tracteur en panne au verger Nord, embrayage.</div></div>
+        <div class="card small muted" style="background:var(--o50)">Prévenus immédiatement : responsable logistique (pour remplacer la ressource) et responsables de collecte.</div>
+        <div style="flex:1"></div>
+        <div class="btn full">Envoyer le signalement</div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div class="on"><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+    <div class="note">Le problème est rangé dans la tournée (historique) ; une panne met la ressource « en panne » après confirmation de la logistique (LG1).</div>
+  </div>
+
+  <!-- CH6 -->
+  <div class="w-phone">
+    <div class="cap">CH6 · Livraison au pressoir <span>— UC34</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <div><p class="small" style="margin:0;color:var(--o700);font-weight:600">← T-0042</p><p class="h1">Livrer au pressoir</p></div>
+        <div class="tablecard"><h4>Récapitulatif</h4>
+          <table><tr><th>Verger</th><th style="text-align:right">Estimé</th><th style="text-align:right">Récolté</th></tr>
+            <tr><td>Verger Nord</td><td style="text-align:right">3 500</td><td style="text-align:right">3 380 kg</td></tr>
+            <tr><td>Verger Est</td><td style="text-align:right">1 200</td><td style="text-align:right">1 150 kg</td></tr>
+            <tr><td><b>Total</b></td><td style="text-align:right">4 700</td><td style="text-align:right"><b>4 530 kg</b></td></tr></table></div>
+        <div class="alert-a">530 kg dépassent la capacité des bennes (4 000 kg) : prévenez le pressoir, une benne sera reçue pleine.</div>
+        <div class="card small"><div class="between"><span class="muted">Pressoir</span><b>Huilerie El Amra</b></div><div class="between" style="margin-top:4px"><span class="muted">Capacité restante</span><b>12,4 t</b></div></div>
+        <div class="alert-r">Tous les vergers doivent être « récoltés » avant la livraison : Verger Est est encore « en récolte ».</div>
+        <div style="flex:1"></div>
+        <div class="btn full">Confirmer le départ vers le pressoir</div>
+        <p class="small muted" style="margin:0;text-align:center">Tournée → « Livrée » · le pressoir est prévenu</p>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+  </div>
+
+  <!-- CH7 -->
+  <div class="w-phone">
+    <div class="cap">CH7 · Mes tournées <span>— UC30</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <p class="h1">Mes tournées</p>
+        <div class="seg"><div class="on">À venir</div><div>Terminées</div></div>
+        <div class="card"><div class="between"><b>Ven. 5 déc. · <span class="mono">T-0047</span></b><span class="badge b-blue">Planifiée</span></div><div class="small muted">3 vergers · 6 200 kg · Agareb</div></div>
+        <div class="card"><div class="between"><b>Lun. 8 déc. · <span class="mono">T-0051</span></b><span class="badge b-blue">Planifiée</span></div><div class="small muted">2 vergers · 3 100 kg · El Amra</div></div>
+        <p class="lbl" style="margin:6px 0 0">Terminées (aperçu de l'onglet)</p>
+        <div class="card"><div class="between"><b>Lun. 1 déc. · <span class="mono">T-0038</span></b><span class="badge b-gray">Clôturée</span></div><div class="small muted">Récolté 3 980 kg · reçu 3 940 kg · remplissage 91 %</div></div>
+        <div class="card"><div class="between"><b>Ven. 28 nov. · <span class="mono">T-0031</span></b><span class="badge b-red">Annulée</span></div><div class="small muted">Motif : pluie annoncée</div></div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div><i></i>Aujourd'hui</div><div class="on"><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+  </div>
+
+  <!-- CH8 -->
+  <div class="w-phone">
+    <div class="cap">CH8 · Cas particuliers <span>— scénarios alternatifs</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">KT</span></div></div>
+      <div class="main">
+        <p class="h1">Aujourd'hui</p>
+        <div class="card" style="text-align:center;padding:22px 12px"><div style="font-size:30px">🌿</div><b>Aucune tournée aujourd'hui</b><div class="small muted" style="margin-top:4px">Prochaine : vendredi 5 décembre (T-0047).</div></div>
+        <div class="lbl">Messages possibles</div>
+        <div class="alert-a">La tournée T-0047 est prévue le 5 décembre : elle ne peut être démarrée que ce jour-là.</div>
+        <div class="alert-r">Cette tournée a été annulée par le responsable de collecte (motif : pluie annoncée).</div>
+        <div class="alert-r">La tournée a été modifiée par quelqu'un d'autre : la page a été rechargée.</div>
+        <div class="ok">✓ Benne BN-14 remplacée par BN-15 par la logistique.</div>
+        <div class="alert-a">Connexion faible : vos saisies seront renvoyées dès le retour du réseau.</div>
+      </div>
+      <div class="tabs" style="grid-template-columns:repeat(4,1fr)"><div class="on"><i></i>Aujourd'hui</div><div><i></i>Tournées</div><div><i></i>Signaler</div><div><i></i>Aide</div></div>
+    </div>
+    <div class="note">Le dernier message dépend de la décision 16 (mode hors connexion), toujours en attente.</div>
+  </div>
+</div>
+
+<!-- ======================================================================= LOGISTIQUE -->
+<h2 class="sec">B. Responsable logistique — espace <code>/logistique</code></h2>
+<div class="sec-note">Même cadre que l'espace collecte : en-tête blanc avec le menu en haut sur ordinateur, menu qui défile sur téléphone. Les écrans Ressources et Équipes
+réutilisent les composants déjà faits pour l'administration (liste filtrée, pagination, panneau latéral).</div>
+<div class="row">
+
+  <!-- LG1 -->
+  <div class="w-desk">
+    <div class="cap">LG1 · Accueil de la logistique <span>— tableau de bord</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a class="on">Accueil</a><a>Calendrier</a><a>Ressources</a><a>Équipes</a><a>Approvisionnements<span class="pill-red">1</span></a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span><span class="out">⎋</span></div></div>
+      <div class="main">
+        <div><p class="h1">Logistique</p><p class="muted small" style="margin:2px 0 0">mardi 2 décembre 2026</p></div>
+        <div class="grid4">
+          <div class="kpi"><p class="muted small">Tracteurs libres aujourd'hui</p><p class="v">3 / 6</p></div>
+          <div class="kpi"><p class="muted small">Bennes libres demain</p><p class="v">5 / 9</p></div>
+          <div class="kpi"><p class="muted small">Ouvriers disponibles</p><p class="v">27 / 31</p><p class="t">2 en congé · 2 absents</p></div>
+          <div class="kpi" style="border-color:#fca5a5"><p class="muted small">Ressources indisponibles</p><p class="v" style="color:var(--red)">3</p><p class="t" style="color:var(--red)">dont 1 dans une tournée</p></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:10px;flex:1;min-height:0">
+          <div class="card"><h3>À traiter</h3>
+            <div class="alert-r" style="margin-bottom:6px"><b>BN-14 absente</b> au départ de T-0042 (Karim T.) · <span style="font-weight:700">Remplacer ›</span></div>
+            <div class="alert-r" style="margin-bottom:6px"><b>TR-05 en panne</b> du 3 au 5 déc. mais affecté à T-0045 (jeudi) · <span style="font-weight:700">Remplacer ›</span></div>
+            <div class="alert-a" style="margin-bottom:6px"><b>Panne signalée</b> : TR-03 au verger Nord, embrayage · <span style="font-weight:700">Confirmer la panne ›</span></div>
+            <div class="alert-a"><b>Filets</b> : 40 en stock, seuil 48 pour la semaine · <span style="font-weight:700">Commander ›</span></div>
+          </div>
+          <div class="card"><h3>Tournées des 3 prochains jours</h3>
+            <table><tr><th>Jour</th><th>Tournées</th><th>Bennes</th><th>Ouvriers</th></tr>
+              <tr><td>Aujourd'hui</td><td>4</td><td>7</td><td>24</td></tr><tr><td>Mer. 3</td><td>3</td><td>5</td><td>18</td></tr><tr><td>Jeu. 4</td><td>5</td><td>8 <span class="badge b-red">+1</span></td><td>29</td></tr></table>
+            <p class="small muted" style="margin:8px 0 0">« +1 » : une benne de plus que celles disponibles.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG2 -->
+  <div class="w-desk">
+    <div class="cap">LG2 · Calendrier des ressources <span>— UC41 (grille faite maison, décision 20)</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/calendrier</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a class="on">Calendrier</a><a>Ressources</a><a>Équipes</a><a>Approvisionnements</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span><span class="out">⎋</span></div></div>
+      <div class="main">
+        <div class="between"><p class="h1">Semaine du 1er au 7 décembre</p>
+          <div class="chips"><span class="chip">◀</span><span class="chip on">Cette semaine</span><span class="chip">▶</span><span class="chip">Type : tous ▾</span><span class="btn sm">+ Indisponibilité</span></div></div>
+        <div class="cal">
+          <div class="h">Ressource</div><div class="h">Lun 1</div><div class="h today">Mar 2</div><div class="h">Mer 3</div><div class="h">Jeu 4</div><div class="h">Ven 5</div><div class="h">Sam 6</div><div class="h">Dim 7</div>
+          <div><b>🚜 TR-03</b></div><div><span class="ev">T-0038</span></div><div class="today"><span class="ev">T-0042</span></div><div></div><div></div><div><span class="ev">T-0047</span></div><div></div><div></div>
+          <div><b>🚜 TR-05</b></div><div><span class="ev">T-0036</span></div><div class="today"></div><div><span class="ev x">Panne</span></div><div><span class="ev x">Panne</span> <span class="ev c">T-0045 !</span></div><div><span class="ev x">Panne</span></div><div></div><div></div>
+          <div><b>🧺 BN-12</b> <span class="muted">2 t</span></div><div><span class="ev">T-0038</span></div><div class="today"><span class="ev">T-0042</span></div><div></div><div></div><div></div><div><span class="ev">T-0049</span></div><div></div>
+          <div><b>🧺 BN-14</b> <span class="muted">2 t</span></div><div></div><div class="today"><span class="ev c">T-0042 absente</span></div><div></div><div><span class="ev">T-0045</span></div><div></div><div></div><div></div>
+          <div><b>🧺 BN-15</b> <span class="muted">3 t</span></div><div><span class="ev">T-0036</span></div><div class="today"></div><div></div><div></div><div><span class="ev">T-0047</span></div><div></div><div></div>
+          <div><b>👷 Équipe A</b> <span class="muted">7/8</span></div><div><span class="ev">T-0036</span></div><div class="today"><span class="ev">T-0042</span></div><div></div><div><span class="ev">T-0045</span></div><div></div><div></div><div></div>
+          <div><b>👷 Youssef H.</b></div><div></div><div class="today"><span class="ev x">Congé</span></div><div><span class="ev x">Congé</span></div><div></div><div></div><div></div><div></div>
+          <div><b>🪢 Filets</b> <span class="muted">40</span></div><div></div><div class="today"><span class="badge b-gray">12 sortis</span></div><div></div><div></div><div></div><div></div><div></div>
+        </div>
+        <div class="chips small"><span class="ev" style="display:inline-block">Tournée</span><span class="ev x" style="display:inline-block">Indisponible</span><span class="ev c" style="display:inline-block">Conflit à régler</span><span class="muted">Cliquer une case libre → déclarer une indisponibilité · cliquer une tournée → la fiche et « Remplacer ».</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG3 -->
+  <div class="w-desk">
+    <div class="cap">LG3 · Déclarer une indisponibilité <span>— décision 8 (périodes datées)</span></div>
+    <div class="desk rel"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/calendrier</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a class="on">Calendrier</a><a>Ressources</a><a>Équipes</a><a>Approvisionnements</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div class="main"><p class="h1">Semaine du 1er au 7 décembre</p><div class="cal" style="opacity:.6"><div class="h">Ressource</div><div class="h">Lun</div><div class="h">Mar</div><div class="h">Mer</div><div class="h">Jeu</div><div class="h">Ven</div><div class="h">Sam</div><div class="h">Dim</div><div>🚜 TR-03</div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div>🚜 TR-05</div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div></div>
+      <div class="shade"></div>
+      <div class="panel">
+        <div class="between"><b style="font-size:15px;color:var(--o900)">Nouvelle indisponibilité</b><span class="muted">✕</span></div>
+        <div><div class="lbl">Ressource</div><div class="inp">🚜 TR-05 · New Holland T5 ▾</div></div>
+        <div class="grid2"><div><div class="lbl">Du</div><div class="inp">03/12/2026</div></div><div><div class="lbl">Au (inclus)</div><div class="inp">05/12/2026</div></div></div>
+        <div><div class="lbl">Motif</div><div class="chips"><span class="chip on">Panne</span><span class="chip">Révision</span><span class="chip">Congé</span><span class="chip">Autre</span></div></div>
+        <div><div class="lbl">Détail (facultatif)</div><div class="inp area">Boîte de vitesses, garage Sfax.</div></div>
+        <div class="alert-r"><b>Conflit</b> : TR-05 est affecté à la tournée <span class="mono">T-0045</span> du jeudi 4 (Sami B.). Enregistrer puis le remplacer, sinon la tournée part sans tracteur.</div>
+        <div style="flex:1"></div>
+        <div class="btn full">Enregistrer et remplacer dans T-0045</div>
+        <div class="btn sec full">Enregistrer seulement</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG4 -->
+  <div class="w-desk">
+    <div class="cap">LG4 · Remplacer une ressource dans une tournée planifiée <span>— règle R4</span></div>
+    <div class="desk rel"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/calendrier</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a class="on">Calendrier</a><a>Ressources</a><a>Équipes</a><a>Approvisionnements</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div class="main"><p class="h1">Semaine du 1er au 7 décembre</p></div>
+      <div class="shade"></div>
+      <div class="panel" style="width:380px">
+        <div class="between"><b style="font-size:15px;color:var(--o900)">Tournée <span class="mono">T-0045</span> · jeudi 4</b><span class="muted">✕</span></div>
+        <div class="small muted">Sami B. · 3 vergers · 5 800 kg · → Agareb</div>
+        <div class="card small" style="padding:8px 10px"><div class="lbl">Ressources affectées</div>
+          <div class="between" style="padding:3px 0"><span>🚜 TR-05</span><span class="badge b-red">Panne 3–5 déc.</span></div>
+          <div class="between" style="padding:3px 0"><span>🧺 BN-14 · 2 t</span><span class="badge b-olive">OK</span></div>
+          <div class="between" style="padding:3px 0"><span>🧺 BN-15 · 3 t</span><span class="badge b-olive">OK</span></div>
+          <div class="between" style="padding:3px 0"><span>👷 Équipe B · 6</span><span class="badge b-olive">OK</span></div></div>
+        <div><div class="lbl">Remplacer TR-05 par (tracteurs libres le jeudi 4)</div>
+          <div class="chips"><span class="chip on">🚜 TR-01</span><span class="chip">🚜 TR-06</span><span class="chip off">🚜 TR-03 · pris (T-0047)</span></div></div>
+        <div><div class="lbl">Motif (envoyé au chef d'équipe)</div><div class="inp">Panne de TR-05</div></div>
+        <div class="card small muted" style="background:var(--o50)">Prévenus : Sami B. (chef d'équipe) et les responsables de collecte. Le changement est ajouté à l'historique de la tournée.</div>
+        <div style="flex:1"></div>
+        <div class="btn full">Remplacer TR-05 par TR-01</div>
+      </div>
+    </div>
+    <div class="note">Remplacement possible sur une tournée planifiée, et aussi en cours pour une ressource absente ou en panne (CH2, CH5) : à confirmer, point L-3 du plan.</div>
+  </div>
+
+  <!-- LG5 -->
+  <div class="w-desk">
+    <div class="cap">LG5 · Ressources <span>— UC40 (composant de l'administration réutilisé)</span></div>
+    <div class="desk rel"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/ressources</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a>Calendrier</a><a class="on">Ressources</a><a>Équipes</a><a>Approvisionnements</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div class="main">
+        <div class="between"><p class="h1">Ressources</p><span class="btn sm">+ Ajouter une ressource</span></div>
+        <div class="grid4"><div class="kpi"><p class="muted small">Tracteurs</p><p class="v">6</p></div><div class="kpi"><p class="muted small">Bennes</p><p class="v">9</p></div><div class="kpi"><p class="muted small">Ouvriers</p><p class="v">31</p></div><div class="kpi"><p class="muted small">Matériel</p><p class="v">6</p></div></div>
+        <div style="display:flex;gap:6px"><div class="inp ph" style="flex:1">🔍 Code, nom, immatriculation…</div><div class="inp" style="width:120px">Type ▾</div><div class="inp" style="width:120px">État ▾</div><div class="inp" style="width:120px">Équipe ▾</div></div>
+        <div class="tablecard" style="flex:1">
+          <table><tr><th>Code</th><th>Type</th><th>Nom</th><th>Capacité</th><th>État</th><th>Indisponible</th><th>Prochaine tournée</th></tr>
+            <tr><td class="mono">TR-03</td><td>Tracteur</td><td>Massey Ferguson 375</td><td>—</td><td><span class="badge b-olive">Disponible</span></td><td>—</td><td>T-0042 · aujourd'hui</td></tr>
+            <tr><td class="mono">TR-05</td><td>Tracteur</td><td>New Holland T5</td><td>—</td><td><span class="badge b-red">En panne</span></td><td>3 → 5 déc.</td><td class="muted">—</td></tr>
+            <tr><td class="mono">BN-15</td><td>Benne</td><td>Benne basculante</td><td>3 000 kg</td><td><span class="badge b-olive">Disponible</span></td><td>—</td><td>T-0047 · ven.</td></tr>
+            <tr><td class="mono">OUV-014</td><td>Ouvrier</td><td>Youssef Hamdi</td><td>—</td><td><span class="badge b-gray">En congé</span></td><td>2 → 3 déc.</td><td class="muted">—</td></tr>
+            <tr><td class="mono">MAT-01</td><td>Matériel</td><td>Filets 10 × 8 m</td><td>40 u.</td><td><span class="badge b-olive">Disponible</span></td><td>—</td><td>—</td></tr></table>
+        </div>
+        <p class="small muted" style="margin:0">Colonne « Indisponible » : nouvelle, alimentée par les périodes datées. La fiche s'ouvre dans le panneau latéral existant (formulaire-ressource).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG6 -->
+  <div class="w-desk">
+    <div class="cap">LG6 · Équipes d'ouvriers saisonniers <span>— décision M3</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/equipes</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a>Calendrier</a><a>Ressources</a><a class="on">Équipes</a><a>Approvisionnements</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div class="main">
+        <div class="between"><p class="h1">Équipes</p><span class="btn sm">+ Nouvelle équipe</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:10px;flex:1;min-height:0">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="card hl"><div class="between"><b><span class="mono">EQ-01</span> · Équipe A</b><span class="badge b-olive">7 / 8 disponibles</span></div><div class="small muted">Prochaine tournée : T-0042 aujourd'hui</div></div>
+            <div class="card"><div class="between"><b><span class="mono">EQ-02</span> · Équipe B</b><span class="badge b-olive">6 / 6</span></div><div class="small muted">T-0045 jeudi</div></div>
+            <div class="card"><div class="between"><b><span class="mono">EQ-03</span> · Équipe C</b><span class="badge b-amber">3 / 5</span></div><div class="small muted">Aucune tournée prévue</div></div>
+          </div>
+          <div class="card"><div class="between"><h3>Équipe A — membres</h3><span class="btn sm sec">+ Ajouter un ouvrier</span></div>
+            <table><tr><th>Code</th><th>Ouvrier</th><th>Téléphone</th><th>État</th></tr>
+              <tr><td class="mono">OUV-001</td><td>Ahmed K.</td><td>+216 22 …</td><td><span class="badge b-olive">Disponible</span></td></tr>
+              <tr><td class="mono">OUV-002</td><td>Sonia M.</td><td>+216 50 …</td><td><span class="badge b-olive">Disponible</span></td></tr>
+              <tr><td class="mono">OUV-014</td><td>Youssef H.</td><td>+216 98 …</td><td><span class="badge b-gray">Congé 2–3 déc.</span></td></tr>
+              <tr><td class="mono">OUV-019</td><td>Nizar B.</td><td>—</td><td><span class="badge b-olive">Disponible</span></td></tr></table>
+            <p class="small muted" style="margin:8px 0 0">Une équipe non vide ne peut pas être archivée (règle existante).</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG7 -->
+  <div class="w-desk">
+    <div class="cap">LG7 · Approvisionnements <span>— UC42 (stock, seuils, commandes)</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/logistique/approvisionnements</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable logistique</span></div>
+        <div class="topnav"><a>Accueil</a><a>Calendrier</a><a>Ressources</a><a>Équipes</a><a class="on">Approvisionnements<span class="pill-red">1</span></a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div class="main">
+        <div class="between"><p class="h1">Approvisionnements</p><span class="btn sm">+ Nouvelle commande</span></div>
+        <div class="grid4">
+          <div class="kpi" style="border-color:#fca5a5"><p class="muted small">Filets</p><p class="v" style="color:var(--red)">40</p><p class="t" style="color:var(--red)">seuil 48 · sous le seuil</p></div>
+          <div class="kpi"><p class="muted small">Vibreurs</p><p class="v">5</p><p class="t">seuil 4</p></div>
+          <div class="kpi"><p class="muted small">Caisses</p><p class="v">320</p><p class="t">seuil 200</p></div>
+          <div class="kpi"><p class="muted small">Commandes en cours</p><p class="v">3</p></div>
+        </div>
+        <div class="seg" style="width:340px"><div class="on">Commandes</div><div>Stock et seuils</div></div>
+        <div class="tablecard" style="flex:1">
+          <table><tr><th>N°</th><th>Matériel</th><th style="text-align:right">Qté</th><th>Fournisseur</th><th>Demandé</th><th>Livraison prévue</th><th>État</th><th></th></tr>
+            <tr><td class="mono">AP-0021</td><td>Filets 10 × 8 m</td><td style="text-align:right">20</td><td>AgriSfax</td><td>25/11</td><td>30/11</td><td><span class="badge b-olive">Reçue</span></td><td></td></tr>
+            <tr><td class="mono">AP-0022</td><td>Filets 10 × 8 m</td><td style="text-align:right">10</td><td>AgriSfax</td><td>01/12</td><td>05/12</td><td><span class="badge b-blue">Commandée</span></td><td><span class="btn sm sec">Marquer reçue</span></td></tr>
+            <tr><td class="mono">AP-0023</td><td>Peigne vibreur</td><td style="text-align:right">2</td><td>OliTech</td><td>01/12</td><td>—</td><td><span class="badge b-amber">À commander</span></td><td><span class="btn sm sec">Commander</span></td></tr>
+            <tr><td class="mono">AP-0024</td><td>Révision vibreur V-02</td><td style="text-align:right">1</td><td>Atelier</td><td>02/12</td><td>03/12</td><td><span class="badge b-violet">En cours</span></td><td></td></tr></table>
+        </div>
+        <p class="small muted" style="margin:0">« Marquer reçue » ajoute la quantité au stock du matériel (MAT-01). Besoin de la semaine = tournées planifiées × filets par équipe (paramètre).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LG8 -->
+  <div class="w-phone">
+    <div class="cap">LG8 · Calendrier sur téléphone <span>— vue par jour</span></div>
+    <div class="phone"><div class="notch"></div>
+      <div class="hdr"><div class="logo"><b></b>OliveConnect</div><div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">RG</span></div></div>
+      <div style="display:flex;gap:4px;overflow:hidden;padding:6px 10px;background:#fff;border-bottom:1px solid var(--g100);flex:none" class="topnav"><a>Accueil</a><a class="on">Calendrier</a><a>Ressources</a><a>Équipes</a><a>Appro…</a></div>
+      <div class="main">
+        <div class="between"><span class="chip">◀</span><b>Jeudi 4 décembre</b><span class="chip">▶</span></div>
+        <div class="chips"><span class="chip on">Tous</span><span class="chip">Tracteurs</span><span class="chip">Bennes</span><span class="chip">Ouvriers</span></div>
+        <div class="card"><div class="between"><b>🚜 TR-05</b><span class="badge b-red">Panne</span></div><div class="alert-r small" style="margin-top:6px">Affecté à T-0045 · <b>Remplacer ›</b></div></div>
+        <div class="card"><div class="between"><b>🚜 TR-01</b><span class="badge b-olive">Libre</span></div></div>
+        <div class="card"><div class="between"><b>🧺 BN-14 · 2 t</b><span class="badge b-olive">T-0045</span></div></div>
+        <div class="card"><div class="between"><b>🧺 BN-15 · 3 t</b><span class="badge b-olive">T-0045</span></div></div>
+        <div class="card"><div class="between"><b>👷 Équipe B · 6/6</b><span class="badge b-olive">T-0045</span></div></div>
+        <div class="btn full">+ Déclarer une indisponibilité</div>
+      </div>
+    </div>
+    <div class="note">Sur téléphone, la grille de 7 jours devient une liste du jour (même données, même actions).</div>
+  </div>
+</div>
+
+<!-- ======================================================================= IMPORTS -->
+<h2 class="sec">C. Imports automatiques — administration <code>/administration/imports</code></h2>
+<div class="sec-note">Nouvelle entrée « Imports » dans le menu foncé de l'administration, entre « Référentiels » et « Paramètres ». Acteurs secondaires :
+service météo / capteurs, système du pressoir, référentiel de la coopérative (fichiers JSON/CSV simulés dans <code>data/</code>).</div>
+<div class="row">
+
+  <!-- IM1 -->
+  <div class="w-desk">
+    <div class="cap">IM1 · Imports : état des sources et journal <span>— UC63, UC70, UC71</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/administration/imports</span></div>
+      <div class="app">
+        <div class="side"><div class="logo"><b></b>OliveConnect</div><div class="t">Administration</div><a>Accueil</a><a>Inscriptions</a><a>Utilisateurs</a><a>Ressources</a><a>Carte</a><a>Référentiels</a><a class="on">Imports</a><a>Paramètres</a><a>Supervision</a></div>
+        <div class="main">
+          <div class="between"><p class="h1">Imports de données externes</p><span class="btn sm">Lancer tous les imports maintenant</span></div>
+          <div class="grid4">
+            <div class="card"><div class="between"><b>Référentiels</b><span class="badge b-olive">OK</span></div><div class="small muted">Vergers, variétés, pressoirs, ressources</div><div class="small" style="margin-top:4px">Dernier : 02/12 02:00 · 0 refus<br>Prochain : 03/12 02:00</div></div>
+            <div class="card"><div class="between"><b>Météo</b><span class="badge b-olive">OK</span></div><div class="small muted">meteo_AAAAMMJJ.csv</div><div class="small" style="margin-top:4px">Dernier : 10:15 · 96 lignes<br>Prochain : 10:30</div></div>
+            <div class="card" style="border-color:#fcd34d"><div class="between"><b>Maturité</b><span class="badge b-amber">Partiel</span></div><div class="small muted">maturite_AAAAMMJJ.csv</div><div class="small" style="margin-top:4px">Dernier : 10:15 · 7 refus<br>Prochain : 10:30</div></div>
+            <div class="card"><div class="between"><b>Capacité pressoirs</b><span class="badge b-olive">OK</span></div><div class="small muted">capacite.json</div><div class="small" style="margin-top:4px">Dernier : 10:00 · 4 lignes<br>Prochain : 10:15</div></div>
+          </div>
+          <div style="display:flex;gap:6px"><div class="inp" style="width:150px">Source : toutes ▾</div><div class="inp" style="width:150px">Résultat : tous ▾</div><div class="inp" style="width:170px">7 derniers jours ▾</div></div>
+          <div class="tablecard" style="flex:1">
+            <table style="font-size:10.5px"><tr><th>Date</th><th>Source</th><th>Fichier</th><th style="text-align:right">Acceptées</th><th style="text-align:right">Refusées</th><th>Résultat</th><th></th></tr>
+              <tr><td>02/12 10:15</td><td>Maturité</td><td class="mono">maturite_20261202.csv</td><td style="text-align:right">412</td><td style="text-align:right">7</td><td><span class="badge b-amber">Partiel</span></td><td style="color:var(--o700);font-weight:600">Détail ›</td></tr>
+              <tr><td>02/12 10:15</td><td>Météo</td><td class="mono">meteo_20261202.csv</td><td style="text-align:right">96</td><td style="text-align:right">0</td><td><span class="badge b-olive">Réussi</span></td><td style="color:var(--o700);font-weight:600">Détail ›</td></tr>
+              <tr><td>02/12 09:40</td><td>Capacité pressoirs</td><td class="mono">capacite.json</td><td style="text-align:right">4</td><td style="text-align:right">0</td><td><span class="badge b-olive">Réussi</span></td><td style="color:var(--o700);font-weight:600">Détail ›</td></tr>
+              <tr><td>02/12 02:00</td><td>Référentiels</td><td class="mono">vergers.json</td><td style="text-align:right">0</td><td style="text-align:right">—</td><td><span class="badge b-red">Fichier refusé</span></td><td style="color:var(--o700);font-weight:600">Détail ›</td></tr>
+              <tr><td>02/12 01:45</td><td>Météo</td><td class="muted">—</td><td style="text-align:right">—</td><td style="text-align:right">—</td><td><span class="badge b-gray">Aucun fichier</span></td><td></td></tr></table>
+          </div>
+          <p class="small muted" style="margin:0">Lancé par le planificateur ou à la main (nom gardé dans le journal). Fréquences réglées dans Paramètres › Imports (déjà existant). Un échec d'import prévient les administrateurs (notification).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IM2 -->
+  <div class="w-desk">
+    <div class="cap">IM2 · Détail d'un import et lignes refusées <span>— contrôle de conformité</span></div>
+    <div class="desk rel"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/administration/imports</span></div>
+      <div class="app">
+        <div class="side"><div class="logo"><b></b>OliveConnect</div><div class="t">Administration</div><a>Accueil</a><a>Inscriptions</a><a>Utilisateurs</a><a>Ressources</a><a>Carte</a><a>Référentiels</a><a class="on">Imports</a><a>Paramètres</a><a>Supervision</a></div>
+        <div class="main"><p class="h1">Imports de données externes</p></div>
+      </div>
+      <div class="shade"></div>
+      <div class="panel" style="width:470px">
+        <div class="between"><b style="font-size:15px;color:var(--o900)">Import <span class="mono">IMP-0318</span> · Maturité</b><span class="muted">✕</span></div>
+        <div class="small muted">maturite_20261202.csv · 02/12 10:15 · 0,4 s · archivé dans <span class="mono">data/maturite/archive/</span></div>
+        <div class="grid3"><div class="kpi"><p class="muted small">Lignes lues</p><p class="v">419</p></div><div class="kpi"><p class="muted small">Acceptées</p><p class="v">412</p></div><div class="kpi" style="border-color:#fcd34d"><p class="muted small">Refusées</p><p class="v" style="color:var(--amber)">7</p></div></div>
+        <div class="card small"><b>Effets</b><div class="muted" style="margin-top:3px">412 relevés ajoutés · maturité mise à jour sur 63 vergers · 2 alertes de maturité automatiques créées (El Hencha 2, Agareb 1)</div></div>
+        <div class="tablecard"><h4 class="between">Lignes refusées <span class="btn sm sec">Exporter CSV</span></h4>
+          <table><tr><th>Ligne</th><th>Champ</th><th>Valeur</th><th>Raison</th></tr>
+            <tr><td>18</td><td class="mono">codeVerger</td><td>V-9981</td><td>Verger inconnu</td></tr>
+            <tr><td>57</td><td class="mono">indice</td><td>130</td><td>Doit être entre 0 et 100</td></tr>
+            <tr><td>203</td><td class="mono">date</td><td>31/02/2026</td><td>Date invalide</td></tr>
+            <tr><td>204</td><td class="mono">date</td><td>2026-12-09</td><td>Date dans le futur</td></tr>
+            <tr><td>311</td><td>—</td><td>4 colonnes</td><td>5 colonnes attendues</td></tr></table></div>
+        <p class="small muted" style="margin:0">Une ligne refusée n'est jamais enregistrée en partie ; les autres lignes sont gardées (résultat « Partiel »).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- IM3 -->
+  <div class="w-desk">
+    <div class="cap">IM3 · Sources et formats attendus <span>— documentation intégrée + test d'un fichier</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/administration/imports/sources</span></div>
+      <div class="app">
+        <div class="side"><div class="logo"><b></b>OliveConnect</div><div class="t">Administration</div><a>Accueil</a><a>Inscriptions</a><a>Utilisateurs</a><a>Ressources</a><a>Carte</a><a>Référentiels</a><a class="on">Imports</a><a>Paramètres</a><a>Supervision</a></div>
+        <div class="main">
+          <div class="between"><p class="h1">Sources et formats</p><div class="seg" style="width:260px"><div>Journal</div><div class="on">Sources</div></div></div>
+          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:10px;flex:1;min-height:0">
+            <div class="card"><h3>Maturité — <span class="mono">data/maturite/maturite_AAAAMMJJ.csv</span></h3>
+              <div class="small muted">Séparateur « ; » · UTF-8 · une ligne par relevé · fréquence : toutes les 15 min</div>
+              <table style="margin-top:6px"><tr><th>Colonne</th><th>Type</th><th>Règle</th></tr>
+                <tr><td class="mono">codeVerger</td><td>texte</td><td>verger existant (V-0001…)</td></tr>
+                <tr><td class="mono">date</td><td>date</td><td>jj/mm/aaaa, pas dans le futur</td></tr>
+                <tr><td class="mono">heure</td><td>heure</td><td>hh:mm</td></tr>
+                <tr><td class="mono">indice</td><td>entier</td><td>0 à 100</td></tr>
+                <tr><td class="mono">capteur</td><td>texte</td><td>facultatif</td></tr></table>
+              <div class="chips" style="margin-top:8px"><span class="chip on">Maturité</span><span class="chip">Météo</span><span class="chip">Capacité pressoirs</span><span class="chip">Référentiels (4 fichiers)</span></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;gap:8px"><h3>Tester ou importer un fichier</h3>
+              <div><div class="lbl">Source</div><div class="inp">Maturité ▾</div></div>
+              <div style="border:2px dashed var(--g300);border-radius:12px;padding:16px;text-align:center" class="small muted">Déposer un fichier .csv ou .json<br>ou <b style="color:var(--o700)">choisir un fichier</b></div>
+              <div class="ok">✓ Vérification : 120 lignes conformes, 2 refusées (voir le détail)</div>
+              <div style="flex:1"></div>
+              <div class="btn sec full">Vérifier sans enregistrer</div>
+              <div class="btn full">Importer ce fichier</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IM4 -->
+  <div class="w-desk">
+    <div class="cap">IM4 · Alerte de maturité automatique <span>— effet d'un import, vu dans l'espace collecte (RC3)</span></div>
+    <div class="desk"><div class="chrome"><i></i><i></i><i></i><span>localhost:4200/collecte/alertes</span></div>
+      <div class="hdr"><div style="display:flex;align-items:center;gap:8px"><div class="logo"><b></b>OliveConnect</div><span class="tag">Responsable de collecte</span></div>
+        <div class="topnav"><a>Accueil</a><a>Demandes</a><a>Planifier</a><a>Tournées</a><a class="on">Alertes<span class="pill-red">5</span></a><a>Carte</a><a>Aide</a></div>
+        <div class="icons"><span class="ic bell">🔔</span><span class="ic">?</span><span class="ic av">SC</span></div></div>
+      <div class="main">
+        <p class="h1">Alertes terrain</p>
+        <div class="chips"><span class="chip on">Ouvertes (5)</span><span class="chip">Prises en charge</span><span class="chip">Résolues</span><span class="chip">Type : tous ▾</span><span class="chip">Origine : capteurs ▾</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:10px;flex:1;min-height:0">
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div class="card hl"><div class="between"><b>Maturité · El Hencha 2</b><span class="badge b-violet">Automatique</span></div><div class="small muted">Capteur · indice 71 % (seuil 70 %) · il y a 5 min</div></div>
+            <div class="card"><div class="between"><b>Maturité · Agareb 1</b><span class="badge b-violet">Automatique</span></div><div class="small muted">Capteur · indice 74 % · il y a 5 min</div></div>
+            <div class="card"><div class="between"><b>Ravageur · Verger Sud</b><span class="badge b-amber">Ouverte</span></div><div class="small muted">Ali B. S. · il y a 2 h</div></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:7px"><div class="between"><h3>Maturité — El Hencha 2</h3><span class="badge b-violet">Automatique</span></div>
+            <div class="small muted">Créée par l'import IMP-0318 · aucun auteur · agriculteur : Mounir K.</div>
+            <div class="card small" style="background:var(--o50)">Dernier relevé 71 % · il y a 7 jours 58 % · une seule alerte par verger tant qu'elle n'est pas résolue.</div>
+            <div class="chips"><span class="btn sm sec">Prendre en charge</span><span class="btn sm sec">Créer une demande urgente</span><span class="btn sm">Marquer résolue</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

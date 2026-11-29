@@ -1,0 +1,8 @@
+[
+  { "codePressoir": "PR-01", "date": "{{JOUR+1}}", "maximumKg": 18000 },
+  { "codePressoir": "PR-01", "date": "{{JOUR+2}}", "maximumKg": 20000 },
+  { "codePressoir": "PR-02", "date": "{{JOUR+1}}", "maximumKg": 12000 },
+  { "codePressoir": "PR-03", "date": "{{JOUR+1}}", "maximumKg": 25000 },
+  { "codePressoir": "PR-04", "date": "{{JOUR+1}}", "maximumKg": 9000 },
+  { "codePressoir": "PR-99", "date": "{{JOUR+1}}", "maximumKg": 5000 }
+]

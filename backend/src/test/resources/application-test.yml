@@ -15,3 +15,6 @@ oliveconnect:
     outil-mongodump: "C:/Program Files/MongoDB/Tools/100/bin/mongodump.exe"
   photos:
     dossier: target/photos-test
+  imports:
+    dossier: target/imports-test
+    planification-active: false
