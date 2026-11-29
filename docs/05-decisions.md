@@ -325,6 +325,99 @@ auquel son compte est rattaché (décision 4, R6) ; un compte non rattaché reç
 - Réception possible dès que la tournée est « en cours » (une benne peut arriver avant la fin de la tournée) ou « livrée ».
 - Lien réception ↔ vergers : par les parts de chaque benne (`parts`, `vergerIds`).
 
+## Fonctionnalité 8 — Espace du chef d'équipe (28/11/2026)
+
+Cas d'utilisation UC30 à UC34, maquettes CH1 à CH8 (`docs/wireframes/maquettes-chef-logistique-imports.html`), plan
+`docs/06-plan-chef-logistique-imports.md`. Adresses `/api/chef-equipe/**` : le chef n'agit que sur **ses** tournées
+(403 sinon), l'administrateur sur toutes (R3).
+
+- **Mise en page** `/chef-equipe` : même cadre que le pressoir (téléphone d'abord, 4 onglets en bas : Aujourd'hui,
+  Tournées, Signaler, Aide), visite guidée en 5 étapes, aide de chaque écran.
+- **Départ (UC31)** seulement le **jour prévu** (409 `TOURNEE_PAS_AUJOURDHUI`) : ressources cochées présentes ou absentes,
+  ouvriers présents par équipe (jamais plus que prévu), commentaire. Tournée et demandes → « en cours », agriculteurs
+  prévenus (notification + SMS). Une ressource absente devient un **problème** et prévient logistique et collecte.
+- **Saisie sur le terrain (UC32, UC33)** par verger : quantité récoltée (0 à 3 × l'estimation, au moins 1 000 kg),
+  avancement, état du verger (mûr / en récolte / récolté) ; 100 % ⇔ « récolté ». L'état est reporté sur le verger.
+  L'agriculteur est prévenu à chaque changement d'état, sinon au plus une fois toutes les 10 minutes par verger.
+- **Retrait d'un verger** (motif obligatoire) : sa demande redevient « validée » (à replanifier), collecte et agriculteur
+  prévenus ; le dernier verger ne peut pas être retiré (409 : signaler un problème à la place).
+- **Problèmes** (panne, ressource absente, accès impossible, verger pas mûr, météo, autre), rangés dans la tournée ;
+  ceux d'une ressource préviennent la logistique, les autres la collecte.
+- **Livraison (UC34)** : chaque verger encore dans la tournée doit être « récolté » (409 `VERGERS_NON_RECOLTES`) ;
+  tournée → « livrée », responsables du pressoir et collecte prévenus.
+- **Décision 11 complète** : le poids d'une benne est réparti au prorata des **quantités récoltées** quand elles sont
+  toutes saisies, sinon des quantités estimées ; un verger retiré ne reçoit rien et ne réserve plus de capacité.
+- Collecte (RC2) : avancement, récolté / estimé, problèmes et remplacements visibles dans la fiche d'une tournée.
+- Démonstration : tournée d'aujourd'hui prête à démarrer et tournée à venir pour `karim.trabelsi@oliveconnect.tn` ;
+  la tournée « livrée » du pressoir est démarrée, récoltée et livrée par le vrai service (plus de simulation).
+- Tests : `EspaceChefEquipeTest` (9 scénarios) ; tests Angular des libellés et du service.
+
+**Points tranchés** : « livrée » = en route vers le pressoir ; le chef ne change pas de pressoir ; un verger passe
+« en récolte » à la première saisie (et non au départ) ; quantité saisie en cumul (boutons + 100 / + 500).
+
+## Fonctionnalité 9 — Espace du responsable logistique (28/11/2026)
+
+Cas d'utilisation UC40 à UC42, maquettes LG1 à LG8. Adresses `/api/logistique/**` (logistique et administrateur) ;
+`/api/ressources` et `/api/equipes` réutilisées.
+
+- **Indisponibilités datées (décision 8)** — collection `indisponibilites` (ressource, début, fin incluse, motif panne /
+  révision / congé / autre, détail, auteur, annulée), index (ressource, début, fin) et (début, fin). Début aujourd'hui ou
+  plus tard, fin ≥ début, un an au plus, **pas de chevauchement** (409). Une ressource est disponible le jour J si son état
+  est « disponible » **et** qu'aucune période ne couvre J : la planification ne la propose plus et la refuse (conflit).
+  Si la ressource est déjà dans une tournée planifiée ou en cours, la période est enregistrée, les tournées concernées
+  sont renvoyées et la collecte est prévenue. Une indisponibilité **ne change pas l'état** de la ressource.
+- **Remplacement (R4)** sur une tournée planifiée **ou en cours** : même type, libre et disponible ce jour-là, motif
+  obligatoire ; historique `remplacements` dans la tournée, problèmes de l'ancienne ressource marqués traités, chef et
+  collecte prévenus.
+- **Traitement d'un problème** signalé par un chef : réponse au chef et, pour une ressource, période d'indisponibilité
+  d'aujourd'hui au jour indiqué.
+- **Calendrier** ressources × jours (grille faite maison, décision 20 ; liste du jour sur téléphone) calculé par une
+  **agrégation** `$match` / `$unwind` / `$project` sur les tournées + les indisponibilités ; conflits en ambre.
+- **Accueil** : ressources libres aujourd'hui et demain par type, indisponibles, **à traiter** (conflits, problèmes,
+  stock bas) avec pastille dans le menu, charge des 3 prochains jours.
+- **Approvisionnements** — collection `approvisionnements` (AP-0001, `@Version`) : à commander → commandée → reçue (la
+  quantité s'ajoute au stock du matériel) ou annulée ; **seuil de stock** (`seuilStock` sur le matériel) : en dessous,
+  « à traiter ».
+- Ressources et équipes : la page de l'administration est réutilisée telle quelle (mêmes adresses, ouvertes à ce rôle).
+- Démonstration : `rim.gharbi@oliveconnect.tn` — filets sous le seuil, deux commandes, un ouvrier en congé, une benne en
+  panne affectée à la prochaine tournée (conflit à régler).
+- Tests : `EspaceLogistiqueTest` (7 scénarios) ; tests Angular du calendrier et du service.
+
+**Points tranchés** : package `logistique` à part (et non dans `ressource`) ; le besoin de filets par équipe n'est pas
+calculé (seuil fixé à la main) ; la colonne « indisponible » de la liste des ressources est remplacée par le calendrier.
+
+## Fonctionnalité 10 — Imports automatiques des données externes (28/11/2026)
+
+Cas d'utilisation UC63, UC70, UC71 ; maquettes IM1 à IM4 ; exigence III.2 de l'énoncé. Package `importation`.
+
+- **Sources** (acteurs secondaires) : référentiel de la coopérative (`referentiels/varietes|pressoirs|ressources|vergers*.json`),
+  service météo (`meteo/meteo_AAAAMMJJ.csv`), capteurs de maturité (`maturite/maturite_AAAAMMJJ.csv`), système du
+  pressoir (`pressoirs/capacite*.json`). Dossier `oliveconnect.imports.dossier` (défaut `../data`).
+- **Contrôle de conformité** ligne par ligne (format, bornes, référence existante, date pas dans le futur, doublon dans
+  le fichier) ; une ligne refusée n'est jamais enregistrée en partie ; les lignes valides sont gardées (**partiel**) ;
+  fichier illisible, entêtes inattendus ou aucune ligne conforme → **fichier refusé**, rien n'est écrit (RG08).
+- **Journal** — collection `imports` (IMP-0001, source, fichier, lignes lues / acceptées / refusées, 200 refus gardés,
+  effets, lancé par, archive), index (source, début), **TTL 180 jours**. Fichier traité déplacé dans `archive/`.
+- **Séries temporelles** : `releves_maturite` (métadonnée verger) et `releves_meteo` (métadonnée délégation), créées au
+  démarrage comme collections time-series (`@TimeSeries`).
+- **Effets** : maturité du verger = dernier relevé (« mûr » au-delà du seuil) ; **alerte de maturité automatique** sans
+  auteur (`automatique`, numéro d'import) — **une seule par verger** tant qu'une alerte est ouverte ou prise en charge ;
+  fortes pluies signalées ; capacité des pressoirs : **la capacité publiée par le responsable l'emporte** ; référentiels :
+  upsert par **code** (un archivé reste archivé, le type d'une ressource ne change pas, compteurs de codes avancés) ;
+  vergers : mise à jour seulement (déclarés par leurs agriculteurs).
+- **Planificateur dynamique** (`SchedulingConfigurer`) : la prochaine exécution relit la fréquence des paramètres
+  (« chaque jour » = 2 h, heure de Tunis) ; deux imports d'une même source jamais en même temps ;
+  `oliveconnect.imports.planification-active: false` dans les tests.
+- **Page « Imports »** de l'administration : état de chaque source (dernier, prochain, en attente), lancement à la main,
+  journal filtré et paginé, fiche d'un import, export CSV des refus ; « Sources et formats » : colonnes attendues,
+  **vérifier un fichier sans enregistrer**, importer un fichier (nom contrôlé, 5 Mo au plus). Un import partiel ou
+  refusé prévient les administrateurs. Collecte : pastille « Automatique » sur les alertes créées par les capteurs.
+- Exemples dans `data/exemples/` (avec des lignes fausses), copiés et importés au premier démarrage en développement.
+- Tests : `ImportsTest` (9 scénarios) ; test Angular du service.
+
+**Points tranchés** : pas d'alerte météo par zone dans cette version ; les passages « aucun fichier » du planificateur
+ne sont pas écrits au journal (seulement ceux lancés à la main) ; pas de transaction (décision 2 toujours en attente).
+
 ## Revue de sécurité (26/11/2026)
 
 - **Jetons d'accès** : signature HS256 avec un secret d'au moins 32 caractères (obligatoire en production, sans valeur par défaut),
@@ -354,7 +447,7 @@ auquel son compte est rattaché (décision 4, R6) ; un compte non rattaché reç
 
 ## Notes techniques
 
-- L'API écoute sur le port **8081** : le port 8080 est déjà utilisé par Oracle sur le poste de développement.
+- L'API écoute sur le port **8081** : le port 8080 est déjà utilisé par Oracle sur le poste de développement. Si 8081 est aussi pris (listener Oracle TNSLSNR sur certains postes), la variable `PORT_API` change le port de l'API et du relais Angular (`proxy.conf.mjs`).
 - Abréviations : les seuls noms courts restants appartiennent aux bibliothèques et ne peuvent pas être renommés
   (`Jwt` de Spring Security, `MediaType.APPLICATION_JSON`, `HttpClient` d'Angular, fichiers de test `*.spec.ts` imposés par l'outil de test).
 
@@ -377,8 +470,8 @@ auquel son compte est rattaché (décision 4, R6) ; un compte non rattaché reç
 - Suppression d'un verger ou d'une ressource ayant un historique (suppression logique ?)
 
 ### Phase demandes et tournées
-- Statut « LIVRÉE » : « en route » ou « arrivée » ?
-- Le chef d'équipe peut-il changer de pressoir à la livraison ? (RG06)
+- ~~Statut « LIVRÉE » : « en route » ou « arrivée » ?~~ → en route vers le pressoir (fonctionnalité 8)
+- ~~Le chef d'équipe peut-il changer de pressoir à la livraison ? (RG06)~~ → non (fonctionnalité 8)
 - ~~Tournée annulée : que deviennent les demandes ?~~ → redeviennent « validées » (fonctionnalité 6)
 - ~~Quantité modifiée après planification : revérifier la capacité des bennes ?~~ → quantité reportée dans la tournée, sans nouveau contrôle (fonctionnalité 6)
 - ~~Deuxième voyage vers le pressoir~~ → non géré : une benne est reçue une fois par tournée (fonctionnalité 7)
@@ -390,9 +483,9 @@ auquel son compte est rattaché (décision 4, R6) ; un compte non rattaché reç
 
 ### Phase alertes et imports
 - États d'alerte « NOUVELLE » et « INFO » présents dans les maquettes mais pas dans le modèle
-- Alertes automatiques sans auteur ; alertes météo par zone sans verger
-- Alerte de maturité automatique répétée toutes les 15 min (anti-doublon)
-- Fichier d'import avec des lignes invalides : sort des lignes valides (RG08 vs statut PARTIEL)
+- ~~Alertes automatiques sans auteur ; alertes météo par zone sans verger~~ → champ `automatique`, pas d'alerte par zone (fonctionnalité 10)
+- ~~Alerte de maturité automatique répétée toutes les 15 min (anti-doublon)~~ → une seule par verger tant qu'elle est ouverte (fonctionnalité 10)
+- ~~Fichier d'import avec des lignes invalides : sort des lignes valides (RG08 vs statut PARTIEL)~~ → gardées, résultat « partiel » (fonctionnalité 10)
 
 ### Phase pressoir et tableau de bord
 - ~~Catégorie de qualité saisie ou calculée à partir de l'acidité~~ → calculée (fonctionnalité 7)
@@ -402,7 +495,7 @@ auquel son compte est rattaché (décision 4, R6) ; un compte non rattaché reç
   (doublon, modifié par quelqu'un d'autre, non modifiable), 500 imprévu ; 422 non utilisé (GestionnaireErreurs)
 
 ### Phase logistique
-- Approvisionnements : stock et seuils
+- ~~Approvisionnements : stock et seuils~~ → stock = quantité du matériel, seuil par matériel (fonctionnalité 9)
 
 ### Mise à jour des diagrammes
 - UC64 a deux significations différentes (`01` vs `uc-4`)

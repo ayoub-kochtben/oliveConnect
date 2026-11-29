@@ -29,6 +29,7 @@ export class MiseEnPageAdministration implements OnInit {
     { libelle: 'Ressources', adresse: '/administration/ressources', exact: false, badge: false },
     { libelle: 'Carte', adresse: '/administration/carte', exact: false, badge: false },
     { libelle: 'Référentiels', adresse: '/administration/referentiels', exact: false, badge: false },
+    { libelle: 'Imports', adresse: '/administration/imports', exact: false, badge: false },
     { libelle: 'Paramètres', adresse: '/administration/parametres', exact: false, badge: false },
     { libelle: 'Supervision', adresse: '/administration/supervision', exact: false, badge: false },
   ];

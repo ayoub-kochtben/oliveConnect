@@ -43,8 +43,11 @@ public class Ressource {
     /** Capacité d'une benne en kilogrammes (obligatoire pour une benne, vide sinon). */
     private Integer capaciteKg;
 
-    /** Nombre d'unités d'un matériel (ex. 40 filets) ; vide pour les autres types. */
+    /** Nombre d'unités d'un matériel (ex. 40 filets) ; vide pour les autres types. C'est le stock de la logistique. */
     private Integer quantite;
+
+    /** Stock minimal d'un matériel : en dessous, la logistique est prévenue (« à commander »). Vide si non suivi. */
+    private Integer seuilStock;
 
     /** Équipe d'un ouvrier saisonnier (facultative) ; vide pour les autres types. */
     @Indexed(sparse = true)

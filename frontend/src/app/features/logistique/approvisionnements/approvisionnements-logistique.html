@@ -1,0 +1,143 @@
+<header class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+  <div>
+    <h1 class="text-2xl font-bold text-olive-900 sm:text-3xl">Approvisionnements</h1>
+    <p class="mt-1 text-gray-600">Stock du matériel de récolte et commandes en cours.</p>
+  </div>
+  <button type="button" class="bouton-principal px-4 py-2 text-sm" (click)="ouvrirNouvelle()">+ Nouvelle commande</button>
+</header>
+
+<section class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Stock">
+  @for (stock of stocks().slice(0, 3); track stock.id) {
+    <div class="rounded-2xl border bg-white p-4" [class]="stock.sousLeSeuil ? 'border-red-200' : 'border-gray-200'">
+      <p class="truncate text-sm text-gray-500" [title]="stock.nom">{{ stock.nom }}</p>
+      <p class="mt-1 text-2xl font-bold" [class]="stock.sousLeSeuil ? 'text-red-700' : 'text-gray-900'">{{ stock.quantite }}</p>
+      <p class="mt-1 text-xs font-semibold" [class]="stock.sousLeSeuil ? 'text-red-700' : 'text-olive-700'">
+        {{ stock.seuilStock === null ? 'seuil non suivi' : 'seuil ' + stock.seuilStock + (stock.sousLeSeuil ? ' · sous le seuil' : '') }}{{ stock.enCommande ? ' · ' + stock.enCommande + ' en commande' : '' }}
+      </p>
+    </div>
+  }
+  <div class="rounded-2xl border border-gray-200 bg-white p-4">
+    <p class="text-sm text-gray-500">Commandes en cours</p>
+    <p class="mt-1 text-2xl font-bold text-gray-900">{{ (commandes() ?? []).filter(c => c.statut === 'A_COMMANDER' || c.statut === 'COMMANDEE').length }}</p>
+  </div>
+</section>
+
+<div class="mt-6 grid max-w-sm grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1" role="tablist">
+  <button type="button" role="tab" class="rounded-lg py-2 text-sm font-semibold" [attr.aria-selected]="onglet() === 'COMMANDES'"
+    [class]="onglet() === 'COMMANDES' ? 'bg-white text-olive-900 shadow-sm' : 'text-gray-600'" (click)="onglet.set('COMMANDES')">Commandes</button>
+  <button type="button" role="tab" class="rounded-lg py-2 text-sm font-semibold" [attr.aria-selected]="onglet() === 'STOCK'"
+    [class]="onglet() === 'STOCK' ? 'bg-white text-olive-900 shadow-sm' : 'text-gray-600'" (click)="onglet.set('STOCK')">Stock et seuils</button>
+</div>
+
+@if (messageSucces(); as message) {
+  <p role="status" class="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-olive-900 shadow-sm">✓ {{ message }}</p>
+}
+@if (messageErreur(); as message) {
+  <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ message }}</p>
+}
+
+@if (onglet() === 'COMMANDES') {
+  <section class="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+          <tr><th class="px-4 py-2.5 font-semibold">N°</th><th class="px-4 py-2.5 font-semibold">Matériel</th><th class="px-4 py-2.5 text-right font-semibold">Qté</th>
+            <th class="px-4 py-2.5 font-semibold">Fournisseur</th><th class="px-4 py-2.5 font-semibold">Demandée</th><th class="px-4 py-2.5 font-semibold">Livraison prévue</th>
+            <th class="px-4 py-2.5 font-semibold">État</th><th class="px-4 py-2.5"></th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          @for (commande of commandes() ?? []; track commande.id) {
+            <tr>
+              <td class="px-4 py-2.5 font-mono font-semibold">{{ commande.numero }}</td>
+              <td class="px-4 py-2.5">{{ commande.designation }}@if (commande.codeMateriel) { <span class="text-gray-500"> · {{ commande.codeMateriel }}</span> }</td>
+              <td class="px-4 py-2.5 text-right">{{ commande.quantite }}</td>
+              <td class="px-4 py-2.5">{{ commande.fournisseur ?? '—' }}</td>
+              <td class="px-4 py-2.5 whitespace-nowrap">{{ commande.dateDemande | date: 'dd/MM' }}</td>
+              <td class="px-4 py-2.5 whitespace-nowrap">{{ commande.dateReception ? 'reçue le ' + (commande.dateReception | date: 'dd/MM') : (commande.dateLivraisonPrevue ? (commande.dateLivraisonPrevue | date: 'dd/MM') : '—') }}</td>
+              <td class="px-4 py-2.5"><span class="rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap" [class]="couleurs[commande.statut]">{{ commande.libelleStatut }}</span></td>
+              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                @if (commande.statut === 'A_COMMANDER') {
+                  <button type="button" class="bouton-secondaire px-3 py-1 text-xs" (click)="changer(commande, 'commander')">Commander</button>
+                }
+                @if (commande.statut === 'A_COMMANDER' || commande.statut === 'COMMANDEE') {
+                  <button type="button" class="bouton-secondaire ml-2 px-3 py-1 text-xs" (click)="changer(commande, 'recevoir')">Marquer reçue</button>
+                  <button type="button" class="ml-2 text-xs font-semibold text-red-700 hover:underline" (click)="changer(commande, 'annuler')">Annuler</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">{{ commandes() === null ? 'Chargement…' : 'Aucune commande.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <section class="mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+          <tr><th class="px-4 py-2.5 font-semibold">Matériel</th><th class="px-4 py-2.5 text-right font-semibold">Stock</th><th class="px-4 py-2.5 text-right font-semibold">En commande</th>
+            <th class="px-4 py-2.5 font-semibold">Seuil</th><th class="px-4 py-2.5"></th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          @for (stock of stocks(); track stock.id) {
+            <tr>
+              <td class="px-4 py-2.5"><span class="font-mono font-semibold">{{ stock.code }}</span> · {{ stock.nom }}
+                @if (stock.sousLeSeuil) { <span class="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">sous le seuil</span> }</td>
+              <td class="px-4 py-2.5 text-right font-semibold">{{ stock.quantite }}</td>
+              <td class="px-4 py-2.5 text-right">{{ stock.enCommande }}</td>
+              <td class="px-4 py-2.5">
+                <input type="number" min="0" class="champ-filtre w-24" [attr.aria-label]="'Seuil de ' + stock.nom" [ngModel]="seuilDe(stock)" (ngModelChange)="modifierSeuil(stock, $event)" />
+                <button type="button" class="ml-2 text-sm font-semibold text-olive-700 hover:underline" (click)="enregistrerSeuil(stock)">Enregistrer</button>
+              </td>
+              <td class="px-4 py-2.5 text-right"><button type="button" class="bouton-secondaire px-3 py-1 text-xs" (click)="ouvrirNouvelle(stock)">Commander</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="px-4 py-8 text-center text-gray-500">Aucun matériel. Ajoutez-en dans « Ressources ».</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (panneauOuvert()) {
+  <app-panneau-lateral titre="Nouvelle commande" sousTitre="Une commande reçue ajoute sa quantité au stock du matériel." (fermer)="panneauOuvert.set(false)">
+    <div class="space-y-5">
+      <div>
+        <label for="materiel" class="etiquette">Matériel <span class="font-normal text-gray-500">(vide pour une prestation : révision…)</span></label>
+        <select id="materiel" class="champ-saisie mt-1" [class.en-erreur]="!!erreurs()['materielId']" [ngModel]="materielId()" (ngModelChange)="materielId.set($event)">
+          <option value="">Aucun</option>
+          @for (stock of stocks(); track stock.id) { <option [value]="stock.id">{{ stock.code }} · {{ stock.nom }} ({{ stock.quantite }} en stock)</option> }
+        </select>
+        @if (erreurs()['materielId']; as message) { <p class="message-champ mt-1">{{ message }}</p> }
+      </div>
+      <div>
+        <label for="designation" class="etiquette">Désignation @if (materielId()) { <span class="font-normal text-gray-500">(facultative)</span> }</label>
+        <input id="designation" type="text" maxlength="120" class="champ-saisie mt-1" [class.en-erreur]="!!erreurs()['designation']" placeholder="Filets de récolte 10 × 8 m" [ngModel]="designation()" (ngModelChange)="designation.set($event)" />
+        @if (erreurs()['designation']; as message) { <p class="message-champ mt-1">{{ message }}</p> }
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label for="quantite-commande" class="etiquette">Quantité</label>
+          <input id="quantite-commande" type="number" min="1" inputmode="numeric" class="champ-saisie mt-1" [class.en-erreur]="!!erreurs()['quantite']" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" />
+          @if (erreurs()['quantite']; as message) { <p class="message-champ mt-1">{{ message }}</p> }
+        </div>
+        <div>
+          <label for="livraison" class="etiquette">Livraison prévue</label>
+          <input id="livraison" type="date" class="champ-saisie mt-1" [class.en-erreur]="!!erreurs()['dateLivraisonPrevue']" [ngModel]="livraison()" (ngModelChange)="livraison.set($event)" />
+        </div>
+      </div>
+      <div>
+        <label for="fournisseur" class="etiquette">Fournisseur <span class="font-normal text-gray-500">(facultatif)</span></label>
+        <input id="fournisseur" type="text" maxlength="120" class="champ-saisie mt-1" placeholder="AgriSfax" [ngModel]="fournisseur()" (ngModelChange)="fournisseur.set($event)" />
+      </div>
+      <label class="flex items-center gap-3 text-sm font-semibold text-gray-700">
+        <input type="checkbox" class="h-5 w-5 accent-olive-700" [ngModel]="dejaCommandee()" (ngModelChange)="dejaCommandee.set($event)" />
+        Déjà commandée auprès du fournisseur
+      </label>
+      <button type="button" class="bouton-principal w-full" [disabled]="envoiEnCours()" (click)="creer()">{{ envoiEnCours() ? 'Enregistrement…' : 'Enregistrer la commande' }}</button>
+    </div>
+  </app-panneau-lateral>
+}

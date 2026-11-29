@@ -1,0 +1,5 @@
+[
+  { "code": "VAR-01", "nom": "Chemlali", "rendementMoyenKgParHectare": 3100, "moisDebutRecolte": 11, "moisFinRecolte": 2 },
+  { "code": "VAR-02", "nom": "Chetoui", "rendementMoyenKgParHectare": 3500, "moisDebutRecolte": 10, "moisFinRecolte": 12 },
+  { "code": "VAR-07", "nom": "Meski", "rendementMoyenKgParHectare": 2400, "moisDebutRecolte": 9, "moisFinRecolte": 11 }
+]

@@ -15,7 +15,8 @@ public record OliveConnectProperties(
         Sauvegarde sauvegarde,
         Supervision supervision,
         TempsReel tempsReel,
-        Photos photos) {
+        Photos photos,
+        Imports imports) {
 
     /**
      * Réglages de la connexion.
@@ -64,5 +65,15 @@ public record OliveConnectProperties(
      * @param tailleMaximum taille maximale d'une photo, en octets
      */
     public record Photos(String dossier, long tailleMaximum) {
+    }
+
+    /**
+     * Imports automatiques des données externes simulées (fichiers JSON / CSV).
+     *
+     * @param dossier dossier qui contient un sous-dossier par source (referentiels, meteo, maturite, pressoirs) ;
+     *                un fichier traité est déplacé dans le sous-dossier « archive » de sa source
+     * @param planificationActive faux pour arrêter les imports automatiques (tests) ; le lancement à la main reste possible
+     */
+    public record Imports(String dossier, boolean planificationActive) {
     }
 }

@@ -1,0 +1,139 @@
+<header class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+  <div>
+    <h1 class="text-2xl font-bold text-olive-900 sm:text-3xl">Calendrier des ressources</h1>
+    <p class="mt-1 text-gray-600">Semaine du {{ periode().du | date: 'd MMMM' }} au {{ periode().au | date: 'd MMMM y' }}</p>
+  </div>
+  <button type="button" class="bouton-principal px-4 py-2 text-sm" (click)="nouvelle.set({ ressourceId: null, date: null })">+ Indisponibilité</button>
+</header>
+
+<div class="mt-5 flex flex-wrap items-center gap-2">
+  <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:border-olive-500" aria-label="Semaine précédente" (click)="changerSemaine(-1)">◀</button>
+  <button type="button" class="rounded-full border border-olive-700 bg-olive-700 px-4 py-1.5 text-sm font-semibold text-white" (click)="cetteSemaine()">Cette semaine</button>
+  <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:border-olive-500" aria-label="Semaine suivante" (click)="changerSemaine(1)">▶</button>
+  <span class="mx-1 h-6 w-px bg-gray-200" aria-hidden="true"></span>
+  <button type="button" class="rounded-full border px-3 py-1.5 text-sm font-semibold" [attr.aria-pressed]="type() === null"
+    [class]="type() === null ? 'border-olive-700 bg-olive-100 text-olive-900' : 'border-gray-300 text-gray-700'" (click)="type.set(null)">Tous</button>
+  @for (choix of types; track choix.code) {
+    <button type="button" class="rounded-full border px-3 py-1.5 text-sm font-semibold" [attr.aria-pressed]="type() === choix.code"
+      [class]="type() === choix.code ? 'border-olive-700 bg-olive-100 text-olive-900' : 'border-gray-300 text-gray-700'" (click)="type.set(choix.code)">{{ icones[choix.code] }} {{ choix.libelle }}</button>
+  }
+</div>
+
+@if (messageSucces(); as message) {
+  <p role="status" class="mt-4 rounded-lg bg-white px-4 py-3 text-sm text-olive-900 shadow-sm">✓ {{ message }}</p>
+}
+@if (messageErreur(); as message) {
+  <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ message }}</p>
+}
+@if ((calendrier()?.conflits ?? 0) > 0) {
+  <p class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ calendrier()!.conflits }} conflit(s) cette semaine : une ressource indisponible est encore affectée à une tournée. Cliquez la case pour la remplacer.</p>
+}
+
+@if (calendrier(); as calendrier) {
+  <!-- Ordinateur : grille ressources × jours -->
+  <div class="mt-5 hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white lg:block">
+    <table class="w-full table-fixed text-left text-xs">
+      <thead class="bg-gray-50 text-gray-500">
+        <tr>
+          <th class="w-48 px-3 py-2.5 font-semibold uppercase tracking-wide">Ressource</th>
+          @for (date of calendrier.jours; track date) {
+            <th class="px-2 py-2.5 font-semibold" [class.bg-olive-50]="date === aujourdhui" [class.text-olive-900]="date === aujourdhui">{{ date | date: 'EEE d' }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        @for (ligne of calendrier.lignes; track ligne.ressourceId) {
+          <tr>
+            <th scope="row" class="truncate px-3 py-2 font-semibold text-gray-900" [title]="ligne.nom">
+              {{ icones[ligne.type] }} {{ ligne.code }}
+              <span class="block truncate text-[11px] font-normal text-gray-500">{{ ligne.capaciteKg ? ligne.capaciteKg / 1000 + ' t' : (ligne.nomEquipe ?? ligne.nom) }}{{ ligne.etat !== 'DISPONIBLE' ? ' · ' + ligne.libelleEtat.toLowerCase() : '' }}</span>
+            </th>
+            @for (laCase of ligne.cases; track laCase.date) {
+              <td class="px-1 py-1 align-top" [class.bg-olive-50]="laCase.date === aujourdhui">
+                @if (apparence(laCase); as vue) {
+                  <button type="button" class="block w-full truncate rounded px-1.5 py-1 text-left text-[11px] font-bold" [class]="vue.classes"
+                    [title]="vue.texte" (click)="ouvrirCase(ligne, laCase)">{{ vue.texte }}</button>
+                } @else if (laCase.date >= aujourdhui) {
+                  <button type="button" class="block h-6 w-full rounded hover:bg-gray-100" [attr.aria-label]="'Déclarer ' + ligne.code + ' indisponible le ' + laCase.date" (click)="ouvrirCase(ligne, laCase)"></button>
+                }
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="calendrier.jours.length + 1" class="px-4 py-8 text-center text-gray-500">Aucune ressource de ce type.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Téléphone : liste du jour (maquette LG8) -->
+  <div class="mt-5 lg:hidden">
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-semibold" aria-label="Jour précédent" (click)="changerJour(-1)">◀</button>
+      <p class="font-bold text-gray-900">{{ jourChoisi() | date: 'EEEE d MMMM' }}</p>
+      <button type="button" class="rounded-full border border-gray-300 px-3 py-1.5 text-sm font-semibold" aria-label="Jour suivant" (click)="changerJour(1)">▶</button>
+    </div>
+    <ul class="mt-4 space-y-2">
+      @for (element of duJour(); track element.ligne.ressourceId) {
+        <li>
+          <button type="button" class="flex w-full items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-left" (click)="ouvrirCase(element.ligne, element.laCase)">
+            <span class="font-semibold text-gray-900">{{ icones[element.ligne.type] }} {{ element.ligne.code }}
+              <span class="font-normal text-gray-500">{{ element.ligne.capaciteKg ? '· ' + element.ligne.capaciteKg / 1000 + ' t' : '' }}</span></span>
+            @if (element.laCase && apparence(element.laCase); as vue) {
+              <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="vue.classes">{{ vue.texte }}</span>
+            } @else {
+              <span class="rounded-full bg-olive-100 px-2.5 py-1 text-xs font-semibold text-olive-900">Libre</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-3 text-xs text-gray-600">
+    <span class="rounded border-l-4 border-olive-700 bg-olive-100 px-2 py-1 font-semibold text-olive-900">Tournée</span>
+    <span class="rounded border-l-4 border-red-600 bg-red-50 px-2 py-1 font-semibold text-red-800">Indisponible</span>
+    <span class="rounded border-l-4 border-amber-600 bg-amber-100 px-2 py-1 font-semibold text-amber-900">Conflit à régler</span>
+    <span class="py-1">Case libre → déclarer une indisponibilité · tournée → remplacer la ressource.</span>
+  </div>
+} @else {
+  <p class="mt-6 text-gray-500">Chargement…</p>
+}
+
+<section class="mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+  <h2 class="border-b border-gray-100 px-5 py-3 font-semibold text-gray-900">Indisponibilités en cours et à venir</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+        <tr><th class="px-4 py-2.5 font-semibold">Ressource</th><th class="px-4 py-2.5 font-semibold">Période</th><th class="px-4 py-2.5 font-semibold">Motif</th>
+          <th class="px-4 py-2.5 font-semibold">Tournées concernées</th><th class="px-4 py-2.5"></th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        @for (periode of indisponibilites(); track periode.id) {
+          <tr>
+            <td class="px-4 py-2.5 font-semibold">{{ periode.codeRessource }} <span class="font-normal text-gray-500">· {{ periode.nomRessource }}</span></td>
+            <td class="px-4 py-2.5 whitespace-nowrap">{{ periode.debut | date: 'dd/MM' }} → {{ periode.fin | date: 'dd/MM' }}</td>
+            <td class="px-4 py-2.5">{{ periode.libelleMotif }}{{ periode.detail ? ' · ' + periode.detail : '' }}</td>
+            <td class="px-4 py-2.5">
+              @for (tournee of periode.tournees; track tournee.id) {
+                <button type="button" class="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 hover:underline"
+                  (click)="remplacement.set({ tourneeId: tournee.id, ressourceId: periode.ressourceId })">{{ tournee.numero }} · remplacer</button>
+              } @empty { <span class="text-gray-400">—</span> }
+            </td>
+            <td class="px-4 py-2.5 text-right"><button type="button" class="text-sm font-semibold text-red-700 hover:underline" (click)="annuler(periode)">Annuler</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="px-4 py-6 text-center text-gray-500">Aucune indisponibilité déclarée.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (nouvelle(); as choix) {
+  <app-panneau-indisponibilite [ressources]="calendrier()?.lignes ?? []" [ressourceInitiale]="choix.ressourceId" [dateInitiale]="choix.date"
+    (fermer)="nouvelle.set(null)" (enregistree)="apresEnregistrement($event)" />
+}
+@if (remplacement(); as choix) {
+  <app-panneau-remplacement [tourneeId]="choix.tourneeId" [ressourceId]="choix.ressourceId" (fermer)="remplacement.set(null)" (remplace)="apresRemplacement($event)" />
+}

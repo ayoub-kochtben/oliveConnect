@@ -3,7 +3,6 @@ import { Routes } from '@angular/router';
 import { connecteGuard, dejaConnecteGuard, roleGuard } from './core/authentification/role.guard';
 import { ConnexionAdministration } from './features/administration/connexion-administration/connexion-administration';
 import { PageErreur } from './features/erreurs/page-erreur';
-import { EspaceProvisoire } from './features/espaces/espace-provisoire';
 import { Accueil } from './features/public/accueil/accueil';
 import { Connexion } from './features/public/connexion/connexion';
 import { Inscription } from './features/public/inscription/inscription';
@@ -76,6 +75,16 @@ export const routes: Routes = [
         title: 'Référentiels · Administration',
         loadComponent: () =>
           import('./features/administration/referentiels/referentiels-administration').then((m) => m.ReferentielsAdministration),
+      },
+      {
+        path: 'imports',
+        title: 'Imports · Administration',
+        loadComponent: () => import('./features/administration/imports/imports-administration').then((m) => m.ImportsAdministration),
+      },
+      {
+        path: 'imports/sources',
+        title: 'Sources des imports · Administration',
+        loadComponent: () => import('./features/administration/imports/sources-imports').then((m) => m.SourcesImports),
       },
       {
         path: 'parametres',
@@ -179,9 +188,40 @@ export const routes: Routes = [
     loadComponent: () => import('./features/compte/changement-mot-de-passe').then((m) => m.ChangementMotDePasse),
   },
 
-  // Espaces des autres rôles (provisoires, remplacés au fil des fonctionnalités)
-  { path: 'chef-equipe', component: EspaceProvisoire, canActivate: [roleGuard('CHEF_EQUIPE')] },
-  { path: 'logistique', component: EspaceProvisoire, canActivate: [roleGuard('RESPONSABLE_LOGISTIQUE')] },
+  // Espace du chef d'équipe : tournée du jour, départ, saisie sur le terrain, livraison ; pages chargées à la demande
+  {
+    path: 'chef-equipe',
+    loadComponent: () => import('./features/chef-equipe/mise-en-page/mise-en-page-chef-equipe').then((m) => m.MiseEnPageChefEquipe),
+    canActivate: [roleGuard('CHEF_EQUIPE')],
+    children: [
+      { path: '', title: 'Aujourd’hui · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/aujourdhui/aujourdhui-chef-equipe').then((m) => m.AujourdhuiChefEquipe) },
+      { path: 'tournees', title: 'Mes tournées · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/tournees/mes-tournees').then((m) => m.MesTournees) },
+      { path: 'tournees/:id', title: 'Tournée · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/tournee/tournee-chef-equipe').then((m) => m.TourneeChefEquipe) },
+      { path: 'tournees/:id/depart', title: 'Démarrer la tournée · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/depart/verification-depart').then((m) => m.VerificationDepart) },
+      { path: 'tournees/:id/livraison', title: 'Livrer au pressoir · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/livraison/livraison-pressoir').then((m) => m.LivraisonPressoir) },
+      { path: 'tournees/:id/vergers/:ordre', title: 'Verger · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/verger/fiche-verger-tournee').then((m) => m.FicheVergerTournee) },
+      { path: 'signaler', title: 'Signaler un problème · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/probleme/signaler-probleme').then((m) => m.SignalerProbleme) },
+      { path: 'aide', title: 'Aide · Chef d’équipe', loadComponent: () => import('./features/chef-equipe/aide/aide-chef-equipe').then((m) => m.AideChefEquipe) },
+      { path: 'notifications', title: 'Notifications · Chef d’équipe', loadComponent: () => import('./features/compte/notifications/page-notifications').then((m) => m.PageNotifications) },
+      { path: 'profil', title: 'Mon profil · Chef d’équipe', loadComponent: () => import('./features/compte/profil/page-profil').then((m) => m.PageProfil) },
+    ],
+  },
+  // Espace du responsable logistique : à traiter, calendrier, ressources et équipes, approvisionnements ; pages chargées à la demande
+  {
+    path: 'logistique',
+    loadComponent: () => import('./features/logistique/mise-en-page/mise-en-page-logistique').then((m) => m.MiseEnPageLogistique),
+    canActivate: [roleGuard('RESPONSABLE_LOGISTIQUE')],
+    children: [
+      { path: '', title: 'Logistique · OliveConnect', loadComponent: () => import('./features/logistique/accueil/accueil-logistique').then((m) => m.PageAccueilLogistique) },
+      { path: 'calendrier', title: 'Calendrier · Logistique', loadComponent: () => import('./features/logistique/calendrier/calendrier-ressources').then((m) => m.CalendrierRessources) },
+      // Même page que l'administration : ressources et équipes d'ouvriers (adresses /api/ressources et /api/equipes ouvertes à ce rôle)
+      { path: 'ressources', title: 'Ressources · Logistique', loadComponent: () => import('./features/administration/ressources/ressources-administration').then((m) => m.RessourcesAdministration) },
+      { path: 'approvisionnements', title: 'Approvisionnements · Logistique', loadComponent: () => import('./features/logistique/approvisionnements/approvisionnements-logistique').then((m) => m.ApprovisionnementsLogistique) },
+      { path: 'aide', title: 'Aide · Logistique', loadComponent: () => import('./features/logistique/aide/aide-logistique').then((m) => m.AideLogistique) },
+      { path: 'notifications', title: 'Notifications · Logistique', loadComponent: () => import('./features/compte/notifications/page-notifications').then((m) => m.PageNotifications) },
+      { path: 'profil', title: 'Mon profil · Logistique', loadComponent: () => import('./features/compte/profil/page-profil').then((m) => m.PageProfil) },
+    ],
+  },
 
   // Pages d'erreur : page réservée à un autre profil, adresse inconnue
   { path: 'acces-refuse', component: PageErreur, data: { type: 'acces-refuse' }, title: 'Accès refusé · OliveConnect' },

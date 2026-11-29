@@ -256,18 +256,21 @@ public class ReceptionService {
     // --- Outils ---
 
     /**
-     * Répartit le poids d'une benne entre les vergers de la tournée, au prorata de leurs quantités estimées.
-     * Le reste de l'arrondi va au dernier verger, pour que la somme des parts soit exactement le poids pesé.
+     * Répartit le poids d'une benne entre les vergers de la tournée (décision 11), au prorata des quantités récoltées
+     * saisies par le chef d'équipe, ou des quantités estimées quand rien n'a été saisi. Les vergers retirés pendant la
+     * récolte ne reçoivent rien. Le reste de l'arrondi va au dernier verger : la somme des parts = le poids pesé.
      */
     static List<Reception.Part> repartir(Tournee tournee, int poids) {
-        int totalEstime = tournee.quantiteEstimeeKg();
+        List<Tournee.Etape> etapes = tournee.etapesActives();
+        boolean toutSaisi = etapes.stream().allMatch(etape -> etape.quantiteRecolteeKg() != null);
+        int total = etapes.stream().mapToInt(etape -> toutSaisi ? etape.quantitePourRepartition() : etape.quantiteEstimeeKg()).sum();
         List<Reception.Part> parts = new ArrayList<>();
         int distribue = 0;
-        List<Tournee.Etape> etapes = tournee.getEtapes();
         for (int rang = 0; rang < etapes.size(); rang++) {
             Tournee.Etape etape = etapes.get(rang);
+            int base = toutSaisi ? etape.quantitePourRepartition() : etape.quantiteEstimeeKg();
             int part = rang == etapes.size() - 1 ? poids - distribue
-                    : totalEstime == 0 ? poids / etapes.size() : (int) ((long) poids * etape.quantiteEstimeeKg() / totalEstime);
+                    : total == 0 ? poids / etapes.size() : (int) ((long) poids * base / total);
             distribue += part;
             parts.add(new Reception.Part(etape.demandeId(), etape.vergerId(), etape.nomVerger(), etape.agriculteurId(), part));
         }

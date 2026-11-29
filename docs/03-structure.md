@@ -47,7 +47,7 @@ oliveconnect/
 ├── frontend/                          # Angular 20 (Angular CLI) + Tailwind CSS 4
 │   ├── package.json, angular.json, tsconfig.json
 │   ├── .postcssrc.json                # plugin @tailwindcss/postcss
-│   ├── proxy.conf.json                # dev : /api et /ws → http://localhost:8080
+│   ├── proxy.conf.mjs                 # dev : /api et /ws → http://localhost:8081 (ou PORT_API)
 │   └── src/
 │       ├── main.ts, index.html
 │       ├── styles.css                 # @import "tailwindcss"; + thème (couleurs olive, police)

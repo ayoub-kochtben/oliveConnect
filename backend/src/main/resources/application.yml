@@ -18,7 +18,8 @@ spring:
       auto-index-creation: true
 
 server:
-  port: 8081  # 8080 est déjà utilisé par Oracle sur le poste
+  # 8081 par défaut (8080 est pris par Oracle) ; variable PORT_API si 8081 est aussi occupé sur le poste
+  port: ${PORT_API:8081}
 
 management:
   endpoints:
@@ -51,4 +52,8 @@ oliveconnect:
   photos:
     dossier: ${DOSSIER_PHOTOS:../uploads/signalements}
     taille-maximum: 5242880  # 5 Mo
+  imports:
+    # Sources externes simulées : un sous-dossier par source, fichiers traités rangés dans « archive »
+    dossier: ${DOSSIER_IMPORTS:../data}
+    planification-active: ${IMPORTS_AUTOMATIQUES:true}
 

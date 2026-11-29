@@ -1,0 +1,87 @@
+<a routerLink="/chef-equipe" class="text-sm font-semibold text-olive-700 hover:underline">← Aujourd’hui</a>
+
+@if (tournee(); as tournee) {
+  <header class="mt-2">
+    <h1 class="text-2xl font-bold text-olive-900 sm:text-3xl">Démarrer {{ tournee.numero }}</h1>
+    <p class="mt-1 text-gray-600">Cochez ce qui est présent au départ.</p>
+  </header>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-5">
+    <div class="space-y-5 lg:col-span-3">
+      <section class="rounded-2xl border border-gray-200 bg-white px-5 py-2" aria-label="Ressources">
+        @for (ligne of controles(); track ligne.affectation.ressourceId) {
+          <div class="border-b border-gray-100 py-3 last:border-0">
+            <label class="flex cursor-pointer items-center gap-3">
+              <input type="checkbox" class="h-5 w-5 accent-olive-700" [checked]="ligne.present" (change)="basculer(ligne)" />
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-gray-900">{{ icones[ligne.affectation.type] }} {{ ligne.affectation.code }}</span>
+                <span class="block text-sm" [class]="ligne.present ? 'text-gray-500' : 'font-semibold text-red-700'">
+                  {{ ligne.present ? ligne.affectation.nom + (ligne.affectation.capaciteKg ? ' · ' + tonnes(ligne.affectation.capaciteKg) : '') : 'Absente : la logistique sera prévenue' }}
+                </span>
+              </span>
+            </label>
+            @if (!ligne.present) {
+              <input type="text" maxlength="200" class="champ-filtre mt-2 w-full" placeholder="Précision (facultatif)"
+                [ngModel]="ligne.commentaire" (ngModelChange)="changerCommentaire(ligne, $event)" [attr.aria-label]="'Précision sur ' + ligne.affectation.code" />
+            }
+          </div>
+        } @empty {
+          <p class="py-3 text-sm text-gray-500">Aucune ressource à contrôler.</p>
+        }
+        @for (ligne of presences(); track ligne.nomEquipe) {
+          <div class="flex items-center gap-3 border-t border-gray-100 py-3">
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold text-gray-900">{{ icones.OUVRIER }} {{ ligne.nomEquipe }}</span>
+              <span class="block text-sm text-gray-500">{{ ligne.presents }} ouvrier(s) présent(s) sur {{ ligne.prevus }}</span>
+            </span>
+            <label class="sr-only" [for]="'presents-' + ligne.nomEquipe">Ouvriers présents</label>
+            <select [id]="'presents-' + ligne.nomEquipe" class="champ-filtre" [ngModel]="ligne.presents" (ngModelChange)="changerPresents(ligne, $event)">
+              @for (nombre of nombres(ligne.prevus); track nombre) { <option [ngValue]="nombre">{{ nombre }}</option> }
+            </select>
+          </div>
+        }
+      </section>
+
+      @if (absentes().length > 0) {
+        <p class="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {{ absentes().length }} ressource(s) manquante(s) : la tournée peut démarrer, le responsable logistique et le responsable de collecte sont prévenus pour la remplacer.
+        </p>
+      }
+
+      <div>
+        <label for="commentaire-depart" class="etiquette">Commentaire de départ <span class="font-normal text-gray-500">(facultatif)</span></label>
+        <textarea id="commentaire-depart" rows="2" maxlength="300" class="champ-saisie mt-1" placeholder="Départ 7 h 30, BN-14 arrivera plus tard…"
+          [ngModel]="commentaire()" (ngModelChange)="commentaire.set($event)"></textarea>
+      </div>
+
+      @if (messageErreur(); as message) {
+        <p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ message }}</p>
+      }
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <button type="button" class="bouton-principal w-full sm:w-auto" [disabled]="envoiEnCours()" (click)="confirmer()">
+          {{ envoiEnCours() ? 'Départ en cours…' : 'Confirmer le départ' }}
+        </button>
+        <a routerLink="/chef-equipe" class="bouton-secondaire w-full sm:w-auto">Annuler</a>
+      </div>
+    </div>
+
+    <aside class="space-y-3 lg:col-span-2">
+      <section class="rounded-2xl border border-gray-200 bg-white p-5 text-sm">
+        <h2 class="font-semibold text-gray-900">La tournée</h2>
+        <dl class="mt-3 space-y-2">
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Vergers</dt><dd class="text-right font-semibold">{{ tournee.etapes.length }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Estimé</dt><dd class="font-semibold">{{ tonnes(tournee.quantiteEstimeeKg) }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Bennes</dt><dd class="font-semibold">{{ tonnes(tournee.capaciteBennesKg) }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-gray-500">Pressoir</dt><dd class="text-right font-semibold">{{ tournee.nomPressoir }}</dd></div>
+        </dl>
+        @if (tournee.commentaire) {
+          <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Consigne : {{ tournee.commentaire }}</p>
+        }
+      </section>
+    </aside>
+  </div>
+} @else if (messageErreur(); as message) {
+  <p role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ message }}</p>
+} @else {
+  <p class="mt-4 text-gray-500">Chargement…</p>
+}

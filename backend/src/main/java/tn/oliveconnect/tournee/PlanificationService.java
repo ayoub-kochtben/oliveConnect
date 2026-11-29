@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -35,6 +36,7 @@ import tn.oliveconnect.compteur.CompteurService;
 import tn.oliveconnect.demande.DemandeRecolte;
 import tn.oliveconnect.demande.DemandeRecolteRepository;
 import tn.oliveconnect.demande.StatutDemande;
+import tn.oliveconnect.logistique.IndisponibiliteService;
 import tn.oliveconnect.notification.CategorieNotification;
 import tn.oliveconnect.notification.NotificationService;
 import tn.oliveconnect.notification.NouvelleNotification;
@@ -63,7 +65,7 @@ import tn.oliveconnect.verger.VergerRepository;
  * Règles qui empêchent de créer la tournée (conflits, 409) :
  * - chaque demande choisie est encore « validée » ;
  * - une ressource n'est affectée qu'à une seule tournée par jour, et seulement si elle est disponible (ni en panne,
- *   ni en révision, ni en congé) ;
+ *   ni en révision, ni en congé) et qu'aucune période d'indisponibilité déclarée par la logistique ne couvre ce jour ;
  * - un chef d'équipe n'a qu'une seule tournée par jour ;
  * - la date est aujourd'hui ou plus tard, dans la campagne de récolte.
  * Règles qui avertissent sans empêcher :
@@ -129,6 +131,7 @@ public class PlanificationService {
     private final ParametresService parametresService;
     private final CompteurService compteurService;
     private final NotificationService notificationService;
+    private final IndisponibiliteService indisponibiliteService;
     private final MongoTemplate mongoTemplate;
     private final Clock horloge;
 
@@ -147,8 +150,11 @@ public class PlanificationService {
         Map<String, Equipe> equipes = equipeRepository.findAll().stream()
                 .filter(equipe -> !equipe.isArchivee())
                 .collect(Collectors.toMap(Equipe::getId, Function.identity()));
+        // Disponibles ce jour-là : état « disponible » et aucune période d'indisponibilité qui couvre la date
+        Set<String> indisponibles = indisponibiliteService.indisponiblesLe(date);
         List<Ressource> disponibles = mongoTemplate.find(Query.query(where("archivee").is(false)
-                .and("etat").is(EtatRessource.DISPONIBLE)).with(Sort.by("type", "code")), Ressource.class);
+                .and("etat").is(EtatRessource.DISPONIBLE)).with(Sort.by("type", "code")), Ressource.class).stream()
+                .filter(ressource -> !indisponibles.contains(ressource.getId())).toList();
         List<RessourceDisponible> ressourcesLibres = disponibles.stream()
                 .filter(ressource -> !occupation.ressources().containsKey(ressource.getId()))
                 .map(ressource -> {
@@ -204,6 +210,7 @@ public class PlanificationService {
 
         // Ressources : disponibles, non archivées, et pas déjà prises par une autre tournée ce jour-là
         Map<String, Ressource> ressources = ressourcesDans(requete);
+        Set<String> indisponibles = indisponibiliteService.indisponiblesLe(requete.date());
         for (String ressourceId : requete.ressources()) {
             Ressource ressource = ressources.get(ressourceId);
             if (ressource == null || ressource.isArchivee()) {
@@ -211,6 +218,8 @@ public class PlanificationService {
             } else if (ressource.getEtat() != EtatRessource.DISPONIBLE) {
                 conflits.add(ressource.getCode() + " (" + ressource.getNom() + ") est indisponible : "
                         + ressource.getEtat().getLibelle().toLowerCase(Locale.FRENCH) + ".");
+            } else if (indisponibles.contains(ressourceId)) {
+                conflits.add(ressource.getCode() + " (" + ressource.getNom() + ") est indisponible ce jour-là (période déclarée par la logistique).");
             } else if (occupation.ressources().containsKey(ressourceId)) {
                 conflits.add(ressource.getCode() + " est déjà affecté à la tournée " + occupation.ressources().get(ressourceId)
                         + " ce jour-là (une ressource par tournée et par jour).");
@@ -352,6 +361,8 @@ public class PlanificationService {
         TypedAggregation<Tournee> agregation = newAggregation(Tournee.class,
                 match(where("date").is(date).and("statut").in(StatutTournee.ACTIVES)),
                 unwind("etapes"),
+                // Un verger retiré pendant la récolte ne réserve plus de capacité au pressoir
+                match(where("etapes.retiree").ne(true)),
                 group("pressoirId").sum("etapes.quantiteEstimeeKg").as("reserve"));
         Map<String, Integer> reserve = new HashMap<>();
         for (Document ligne : mongoTemplate.aggregate(agregation, Document.class)) {
