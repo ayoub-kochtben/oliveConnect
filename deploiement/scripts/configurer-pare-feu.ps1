@@ -16,7 +16,7 @@
        - AUTORISER TCP 80 et 443 en entrée, profil Privé seulement, pour nginx.exe uniquement : les PC et
          téléphones du réseau local ouvrent https://<adresse du serveur>. Sur un réseau public (café, gare), rien.
        - BLOQUER en entrée, tous profils, TCP 8081 (API), 8088 (entrée du tunnel), 27017 (MongoDB), 4040 (ngrok),
-         9090 (Prometheus), 3000 (Grafana), 3001 (Uptime Kuma). Ces services écoutent déjà sur 127.0.0.1 ;
+         9090 (Prometheus), 3000 (Grafana), 9115 (sondes), 9182 (mesures Windows). Ces services écoutent déjà sur 127.0.0.1 ;
          la règle de blocage l'emporte sur toute règle d'autorisation, et protège aussi d'un programme qui
          écouterait sur ces ports par erreur (cas d'Oracle sur 8081).
        Aucune règle pour ngrok : son tunnel est une connexion sortante.
@@ -53,7 +53,7 @@ $nginx = 'C:\oliveconnect\outils\nginx\nginx.exe'
 New-NetFirewallRule -Group 'OliveConnect' -DisplayName 'OliveConnect - Nginx HTTP et HTTPS (réseau privé)' `
     -Direction Inbound -Protocol TCP -LocalPort 80, 443 -Program $nginx -Action Allow -Profile Private | Out-Null
 New-NetFirewallRule -Group 'OliveConnect' -DisplayName 'OliveConnect - ports internes bloqués' `
-    -Direction Inbound -Protocol TCP -LocalPort 8081, 8088, 27017, 4040, 9090, 3000, 3001 -Action Block -Profile Any | Out-Null
+    -Direction Inbound -Protocol TCP -LocalPort 8081, 8088, 27017, 4040, 9090, 3000, 9115, 9182 -Action Block -Profile Any | Out-Null
 
 # 4. État
 Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, DefaultOutboundAction -AutoSize

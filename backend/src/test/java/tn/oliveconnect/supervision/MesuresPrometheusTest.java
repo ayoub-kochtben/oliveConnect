@@ -26,7 +26,9 @@ class MesuresPrometheusTest extends TestAvecComptes {
         mockMvc.perform(get("/actuator/prometheus"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("jvm_memory_used_bytes")))
-                .andExpect(content().string(containsString("http_server_requests_seconds")));
+                .andExpect(content().string(containsString("http_server_requests_seconds")))
+                // Histogramme publié : Grafana calcule le 95e centile des temps de réponse (étape 12)
+                .andExpect(content().string(containsString("http_server_requests_seconds_bucket")));
     }
 
     @Test

@@ -28,6 +28,15 @@ management:
         # prometheus : mesures lues par Prometheus. En production, l'API n'écoute que sur 127.0.0.1
         # et Nginx ne relaie /actuator que depuis le serveur lui-même.
         include: health,info,prometheus
+  metrics:
+    distribution:
+      # Histogramme des temps de réponse : Grafana en tire le 95e centile (histogram_quantile), étape 12
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s
 
 oliveconnect:
   securite:

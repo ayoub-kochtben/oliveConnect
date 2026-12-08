@@ -1,0 +1,41 @@
+# Modules de sonde de blackbox_exporter (étape 11 : taux de disponibilité). Écoute sur 127.0.0.1:9115.
+modules:
+  # Page servie par Nginx en HTTPS, certificat vérifié avec la racine mkcert du serveur (partie publique)
+  https_site:
+    prober: http
+    timeout: 10s
+    http:
+      valid_status_codes: [200]
+      method: GET
+      fail_if_not_ssl: true
+      tls_config:
+        ca_file: C:/oliveconnect/certificat-racine-oliveconnect.crt
+      preferred_ip_protocol: ip4
+
+  # Adresse publique ngrok : certificat public ; l'en-tête évite la page d'avertissement de l'offre gratuite
+  https_ngrok:
+    prober: http
+    timeout: 15s
+    http:
+      valid_status_codes: [200]
+      fail_if_not_ssl: true
+      fail_if_body_not_matches_regexp: ['<app-root']
+      headers:
+        ngrok-skip-browser-warning: '1'
+      preferred_ip_protocol: ip4
+
+  # Santé de l'API (Spring Boot Actuator) : le corps doit contenir "UP"
+  sante_api:
+    prober: http
+    timeout: 5s
+    http:
+      valid_status_codes: [200]
+      fail_if_body_not_matches_regexp: ['"status"\s*:\s*"UP"']
+      preferred_ip_protocol: ip4
+
+  # MongoDB : le port accepte les connexions
+  tcp:
+    prober: tcp
+    timeout: 5s
+    tcp:
+      preferred_ip_protocol: ip4

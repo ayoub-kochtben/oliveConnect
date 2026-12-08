@@ -1,0 +1,71 @@
+# Prometheus d'OliveConnect (étapes 11 et 12 du plan de déploiement).
+# Copié dans C:\oliveconnect\supervision\ par deploiement\scripts\installer-supervision.ps1.
+# Prometheus écoute sur 127.0.0.1:9090 : il n'est joignable ni par le réseau ni par ngrok.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - regles.yml
+
+scrape_configs:
+  # Mesures de l'API (Micrometer), lues directement sur 127.0.0.1:8081, sans passer par Nginx
+  - job_name: oliveconnect-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['127.0.0.1:8081']
+
+  # Processeur, mémoire, disques, réseau et état des services Windows du serveur
+  - job_name: windows
+    static_configs:
+      - targets: ['127.0.0.1:9182']
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['127.0.0.1:9090']
+
+  # ── Disponibilité (étape 11) : sondes de blackbox_exporter, toutes les 30 s ──────────────────────────────────
+  # probe_success vaut 1 si la sonde réussit ; avg_over_time(probe_success[24h]) donne le taux de disponibilité.
+  - job_name: disponibilite-https
+    scrape_interval: 30s
+    metrics_path: /probe
+    params: { module: [https_site] }
+    static_configs:
+      - targets:
+          - https://oliveconnect.local/                     # site sur le réseau local (certificat mkcert vérifié)
+          - https://oliveconnect.local/api/public/vergers   # chaîne complète Nginx → API → MongoDB
+        labels: { entree: local }
+    relabel_configs: &sonde
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 127.0.0.1:9115
+
+  - job_name: disponibilite-ngrok
+    scrape_interval: 60s
+    metrics_path: /probe
+    params: { module: [https_ngrok] }
+    static_configs:
+      - targets: ['https://brentley-vasoinhibitory-together.ngrok-free.dev/']
+        labels: { entree: ngrok }
+    relabel_configs: *sonde
+
+  - job_name: disponibilite-api
+    scrape_interval: 30s
+    metrics_path: /probe
+    params: { module: [sante_api] }
+    static_configs:
+      - targets: ['http://127.0.0.1:8081/actuator/health']
+        labels: { entree: interne }
+    relabel_configs: *sonde
+
+  - job_name: disponibilite-mongodb
+    scrape_interval: 30s
+    metrics_path: /probe
+    params: { module: [tcp] }
+    static_configs:
+      - targets: ['127.0.0.1:27017']
+        labels: { entree: interne }
+    relabel_configs: *sonde

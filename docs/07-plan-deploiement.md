@@ -56,7 +56,7 @@ produit une **preuve** (capture ou sortie de commande) rangée dans `docs/preuve
 | 8 | Pare-feu | seuls les ports 80 et 443 ouverts | 20 min |
 | 9 | Sauvegardes | copie hors serveur, restauration testée | 1 h |
 | 10 | Journaux | rotation de l'API et de Nginx | 45 min |
-| 11 | Disponibilité (Uptime Kuma) | pourcentage de disponibilité, page d'état | 45 min |
+| 11 | Disponibilité (sondes blackbox_exporter) | pourcentage de disponibilité, tableau Grafana | 45 min |
 | 12 | Ressources (Prometheus + Grafana) | tableaux de bord serveur et API | 2 h |
 | 13 | Test de charge (k6) | preuve des 100 utilisateurs et des 10 s | 1 h |
 | 14 | Documentation, rapport et livrables | configuration sur GitHub, rapport sur Classroom | 2 h 30 |
@@ -135,7 +135,7 @@ deploiement/
    - MongoDB Database Tools (msi) → fournit `mongodump` et `mongorestore` ;
    - WinSW (un seul exécutable, copié et renommé pour chaque service) → `C:\oliveconnect\outils\winsw` ;
    - mkcert → `C:\oliveconnect\outils\mkcert.exe`.
-   ngrok, Prometheus, windows_exporter, Grafana, Uptime Kuma et k6 sont installés plus tard, à leur étape.
+   ngrok, Prometheus, blackbox_exporter, windows_exporter, Grafana et k6 sont installés plus tard, à leur étape.
 4. **Créer les dossiers** de l'arborescence ci-dessus.
 
 ```powershell
@@ -242,7 +242,7 @@ Trois scripts, à lancer dans cet ordre ; les deux marqués 🔑 demandent **Pow
 automatique ; `Stop-Process` sur le Java du service → il repart seul ; `mvnw test` passe toujours (nouveau terminal).
 
 ⚠️ Sur ce PC, le service Oracle `TNSLSNR.EXE` écoute aussi le port 8081, mais sur `::` (IPv6). L'API a
-`127.0.0.1:8081` : toujours écrire **`127.0.0.1:8081`** (Nginx, Prometheus, Uptime Kuma), jamais `localhost:8081`,
+`127.0.0.1:8081` : toujours écrire **`127.0.0.1:8081`** (Nginx, Prometheus, sondes), jamais `localhost:8081`,
 qui peut aboutir à Oracle par `::1`.
 
 Fait le 08/12/2026 : service `oliveconnect-api` en marche (LocalSystem, automatique, dépend de MongoDB, redémarrage
@@ -583,7 +583,7 @@ pwsh -NoProfile -File deploiement\scripts\configurer-pare-feu.ps1 -ReseauPrive
 3. Groupe de règles « OliveConnect », recréé à chaque lancement :
    - **autoriser** TCP 80 et 443, profil Privé seulement, **pour `nginx.exe` uniquement** ;
    - **bloquer**, tous profils, TCP 8081 (API), 8088 (entrée du tunnel), 27017 (MongoDB), 4040 (ngrok), 9090
-     (Prometheus), 3000 (Grafana), 3001 (Uptime Kuma). Ces services écoutent déjà sur `127.0.0.1` ; une règle de
+     (Prometheus), 3000 (Grafana), 9115 (sondes), 9182 (mesures Windows). Ces services écoutent déjà sur `127.0.0.1` ; une règle de
      blocage l'emporte sur toute autorisation : deuxième barrière, qui couvre aussi l'écouteur Oracle sur 8081.
 
 ngrok n'a besoin d'**aucune** règle entrante (tunnel sortant) : l'accès public ne dépend pas du pare-feu.
@@ -633,68 +633,117 @@ donne les mêmes nombres de documents.
 
 ## Étape 10 — Journaux
 
+> **Réalisé le 2026-12-08** (sauf la tâche planifiée, à créer en administrateur). Rotation testée sur une copie de
+> Nginx lancée à part (port 18080) : renommage, `nginx -s reopen`, nouvelles lignes dans un fichier neuf, aucune ligne
+> perdue, compression après 2 jours, suppression après 30 jours. Analyse : [`docs/preuves/journaux.txt`](preuves/journaux.txt).
+
 | Journal | Emplacement | Rotation |
 |---|---|---|
-| API | `C:\oliveconnect\logs\api\oliveconnect.log` | Spring Boot : 10 Mo par fichier, 30 jours (étape 1) |
-| Service de l'API (WinSW) | `C:\oliveconnect\api\` | mode `roll-by-size` de WinSW |
-| Nginx, par hôte virtuel : `local-`, `ngrok-`, `defaut-access.log`, `local-` / `ngrok-error.log`, `error.log` | `C:\oliveconnect\logs\nginx\` | script `tourner-journaux-nginx.ps1`, tâche planifiée à 0 h 05 : renomme en `*-AAAAMMJJ.log`, `nginx -s reopen`, supprime au-delà de 30 jours |
-| Tunnel ngrok | interface `http://127.0.0.1:4040` | requêtes récentes, en mémoire |
+| API | `C:\oliveconnect\logs\api\oliveconnect.log` | Spring Boot : 10 Mo par fichier, 30 jours, 1 Go au plus (étape 1) |
+| Services WinSW (API, Nginx, supervision) | `C:\oliveconnect\logs\{api,nginx,supervision}\service\` | `roll-by-size` de WinSW (5 à 10 Mo, 4 à 8 fichiers) |
+| Nginx, par hôte virtuel : `local-`, `ngrok-`, `defaut-access.log`, `local-` / `ngrok-error.log`, `error.log` | `C:\oliveconnect\logs\nginx\` | [`tourner-journaux-nginx.ps1`](../deploiement/scripts/tourner-journaux-nginx.ps1), tâche planifiée à 0 h 05 |
+| Tunnel ngrok | `C:\oliveconnect\logs\ngrok\ngrok.log` | niveau `info`, quelques lignes par connexion |
+| Sauvegardes (copie) | `C:\oliveconnect\logs\sauvegardes\copie-AAAAMMJJ.log` | un fichier par jour |
+| Grafana | `C:\oliveconnect\logs\supervision\grafana\` | Grafana, 30 jours |
 | Imports | collection `imports` | index TTL de 180 jours (déjà fait) |
 
-Lecture des journaux Nginx (format `oliveconnect` de l'étape 3) pour la supervision :
+**Rotation de Nginx** (Windows n'a pas logrotate) : chaque nuit à 0 h 05, le script renomme les `*.log` en
+`<nom>-AAAAMMJJ.log`, puis `nginx -s reopen` fait rouvrir les journaux par le processus maître ; Nginx a continué à écrire
+dans le fichier renommé jusque-là, donc aucune ligne n'est perdue. Les journaux de plus de 2 jours sont compressés en
+`.zip` (~90 % de gain), ceux de plus de 30 jours supprimés. Trace dans `C:\oliveconnect\logs\nginx\rotation.txt`.
+
+```powershell
+pwsh -NoProfile -File deploiement\scripts\tourner-journaux-nginx.ps1 -InstallerTache     # administrateur, une fois
+```
+
+**Lecture** : [`analyser-journaux.ps1`](../deploiement/scripts/analyser-journaux.ps1) `[-Jours 7]` résume, par entrée
+(local, ngrok, défaut) : statuts, erreurs 5xx, refus 429, taux de réussite du cache, temps de réponse moyen et 95e
+centile, adresses les plus actives, chemins refusés (on y voit les essais sur `/.env`, `/.git/config`, `/actuator/`).
+Recherches rapides :
 
 ```powershell
 Select-String "statut=5\d\d" C:\oliveconnect\logs\nginx\local-access.log          # erreurs serveur
 Select-String "statut=429"   C:\oliveconnect\logs\nginx\*-access.log               # limitation déclenchée
-Select-String "cache=HIT"    C:\oliveconnect\logs\nginx\local-access.log | Measure-Object   # efficacité du cache
 ```
 
 **Contrôle** : après une nuit, un fichier `local-access-AAAAMMJJ.log` existe et `local-access.log` repart de zéro.
 
 ---
 
-## Étape 11 — Taux de disponibilité (Uptime Kuma)
+## Étape 11 — Taux de disponibilité (sondes Prometheus)
 
-1. Installer Uptime Kuma (application Node.js) dans `C:\oliveconnect\outils\uptime-kuma`, l'exposer sur
-   `127.0.0.1:3001`, et l'installer comme service WinSW.
-2. Sondes, toutes les 60 s :
-   - page d'accueil sur le réseau local `https://192.168.1.52/` (mot-clé attendu dans la page) ;
-   - page d'accueil par ngrok `https://<domaine>.ngrok-free.app/`, avec l'en-tête `ngrok-skip-browser-warning: 1`
-     (sinon la sonde lit la page d'avertissement de ngrok) ;
-   - santé de l'API `http://127.0.0.1:8081/actuator/health` (mot-clé `UP`) ;
-   - MongoDB : port TCP `127.0.0.1:27017` ;
-   - date d'expiration du certificat HTTPS local.
-3. Créer une **page d'état** « OliveConnect » (disponibilité sur 24 h, 7 jours et 30 jours) pour la soutenance.
-4. Faire un essai de panne : arrêter le service de l'API 2 minutes, constater l'incident, la page `50x.html` côté
-   navigateur, la carte publique **toujours servie depuis le cache** (`proxy_cache_use_stale`, étape 6), le redémarrage
-   et la baisse du pourcentage. Captures pour le rapport.
+> **Changement par rapport à la première version du plan** : Uptime Kuma est remplacé par **blackbox_exporter**, l'outil
+> de sondes de Prometheus. Raisons : une seule chaîne de supervision (Prometheus + Grafana, déjà nécessaire à l'étape 12)
+> au lieu de deux ; sondes et tableaux **décrits dans des fichiers du dépôt** (visibles sur GitHub, rejouables) au lieu
+> d'être cliqués dans une interface ; pas de compte supplémentaire à créer ni d'application Node.js à maintenir ; moins
+> de place sur C:, déjà presque plein.
+>
+> **Réalisé le 2026-12-08** en processus de l'utilisateur (essai) ; services Windows à installer en administrateur
+> (étape 12, `installer-supervision.ps1`). blackbox_exporter 0.30.0, somme SHA-256 vérifiée.
 
-**Contrôle** 📷 : les 5 sondes sont vertes (la sonde ngrok seulement quand le tunnel est ouvert) et la page d'état
-affiche le pourcentage.
+1. [`deploiement/supervision/blackbox.yml`](../deploiement/supervision/blackbox.yml) : modules `https_site` (HTTPS,
+   certificat vérifié avec la racine mkcert), `https_ngrok` (en-tête `ngrok-skip-browser-warning`, sinon la sonde lit la
+   page d'avertissement, et présence de `<app-root` dans la page), `sante_api` (`"status":"UP"`), `tcp`.
+2. Sondes déclarées dans [`prometheus.yml`](../deploiement/supervision/prometheus.yml), toutes les 30 s (ngrok : 60 s,
+   pour le quota) :
+   - `https://oliveconnect.local/` et `https://oliveconnect.local/api/public/vergers` (Nginx → API → MongoDB) ;
+   - `https://brentley-vasoinhibitory-together.ngrok-free.dev/` (accès public) ;
+   - `http://127.0.0.1:8081/actuator/health` ; MongoDB `127.0.0.1:27017` (TCP) ;
+   - expiration des certificats : `probe_ssl_earliest_cert_expiry` (local : 2029 ; ngrok : géré par ngrok).
+3. Taux de disponibilité = `avg_over_time(probe_success[24h|7d|30d]) * 100`, affiché par le tableau Grafana
+   « OliveConnect — Disponibilité » (page d'accueil de Grafana) : pourcentages 24 h / 7 j / 30 j, frise des pannes,
+   temps de réponse des sondes, jours avant expiration des certificats.
+4. **Essai de panne** (administrateur, avec captures) : `Stop-Service oliveconnect-api` 2 minutes → la frise passe au
+   rouge pour l'API et `/api/public/vergers`, l'alerte `ApiAbsente` se déclenche, la carte publique reste servie depuis
+   le cache de Nginx (`STALE`, étape 6), `Start-Service oliveconnect-api` → retour au vert, le pourcentage baisse.
+
+**Contrôle** 📷 : les 5 sondes à 1 dans Prometheus (`/targets`) — **vérifié** ; le tableau « Disponibilité » affiche les
+pourcentages.
 
 ---
 
 ## Étape 12 — Consommation des ressources (Prometheus + Grafana)
 
-1. **windows_exporter** (msi, service Windows) : processeur, mémoire, disque, réseau, services.
-2. **Prometheus** (zip) avec `deploiement/prometheus/prometheus.yml` :
-   - `oliveconnect-api` → `127.0.0.1:8081/actuator/prometheus` toutes les 15 s (directement, sans passer par Nginx) ;
-   - `windows` → `127.0.0.1:9182` ;
-   - conservation de 30 jours (`--storage.tsdb.retention.time=30d`), écoute sur `127.0.0.1:9090`, service WinSW.
-3. **Grafana** (msi, service Windows) sur `127.0.0.1:3000`, mot de passe administrateur changé ; source de données
-   Prometheus.
-4. **Tableaux de bord** :
-   - « Serveur » : processeur, mémoire, espace disque libre, réseau, état des services (MongoDB, API, Nginx, ngrok) ;
-   - « API » : requêtes par seconde, temps de réponse (moyen et 95e centile), erreurs 4xx/5xx, mémoire Java,
-     ramasse-miettes (et taux de réussite du cache Caffeine si l'étape 1.4 a été faite) ;
-   - partir des tableaux publics « JVM (Micrometer) » (n° 4701) et « Windows exporter », puis exporter le JSON final
-     dans `deploiement/grafana/`.
-5. **Alertes Grafana** : processeur > 85 % pendant 5 min, disque libre < 10 %, API absente, erreurs 5xx en hausse
-   (mêmes seuils que la page Supervision).
-6. Renseigner `ADRESSE_GRAFANA` : le lien « Ouvrir Grafana » apparaît dans la page Supervision. Grafana n'est **pas**
-   publié par Nginx ni par ngrok : il se consulte sur le serveur.
+> **Réalisé le 2026-12-08** en processus de l'utilisateur ; services Windows à installer en administrateur. Versions :
+> Prometheus 3.16.0, windows_exporter 0.32.2, Grafana 13.4.0 (OSS), sommes SHA-256 vérifiées. Prometheus et Grafana
+> stockent leurs données sur **D:** (C: n'a plus que 2 % d'espace libre). Les 8 cibles sont « up » et chaque requête
+> des trois tableaux renvoie des séries (sauf le 95e centile, voir 4).
 
-**Contrôle** 📷 : les deux cibles sont « UP » dans Prometheus (`/targets`) ; les tableaux se remplissent.
+1. **windows_exporter** (`127.0.0.1:9182`) : processeur, mémoire, disques, réseau, état des services (`nginx`,
+   `oliveconnect-api`, `MongoDB`, `ngrok` et ceux de la supervision), processeur et mémoire par programme (`nginx`,
+   `java`, `mongod`, `ngrok`, `prometheus`, `grafana`).
+2. **Prometheus** (`127.0.0.1:9090`) avec [`prometheus.yml`](../deploiement/supervision/prometheus.yml) :
+   `oliveconnect-api` → `127.0.0.1:8081/actuator/prometheus` toutes les 15 s (directement, sans Nginx), `windows`,
+   sondes de l'étape 11 ; conservation **30 jours ou 5 Go** ; règles d'alerte
+   [`regles.yml`](../deploiement/supervision/regles.yml) : site indisponible, API absente, MongoDB indisponible,
+   processeur > 85 % pendant 5 min, disque C: < 10 %, erreurs 5xx, certificat à moins de 30 jours. Elles s'affichent
+   dans Prometheus (`/alerts`) et dans Grafana ; pas d'envoi par courriel (pas de serveur de messagerie).
+3. **Grafana** (`127.0.0.1:3000`, [`custom.ini`](../deploiement/supervision/grafana/custom.ini)) : pas d'inscription, pas
+   d'accès anonyme, pas de télémétrie ; mot de passe `admin` tiré au hasard dans
+   `C:\oliveconnect\secrets\grafana-admin.txt` (jamais dans git). Source de données et tableaux **provisionnés** depuis
+   le dépôt ([`provisioning/`](../deploiement/supervision/grafana/provisioning),
+   [`tableaux/`](../deploiement/supervision/grafana/tableaux)) : rien à cliquer, identiques après réinstallation.
+4. **Tableaux de bord** (dossier « OliveConnect ») :
+   - « Disponibilité » (étape 11) ;
+   - « Serveur » : jauges processeur / mémoire / espace libre sur C:, services Windows, courbes processeur et mémoire
+     (total et par programme), réseau, espace libre par disque ;
+   - « API » : état, durée depuis le démarrage, requêtes par seconde par statut, temps de réponse moyen / 95e centile /
+     maximum, routes les plus lentes, temps des commandes MongoDB, mémoire Java, ramasse-miettes, processeur et
+     threads, avertissements et erreurs des journaux. Le **95e centile** demande l'histogramme des temps de réponse,
+     ajouté dans `application.yml` (`percentiles-histogram`, test `MesuresPrometheusTest`) : il apparaît après le
+     prochain `construire.ps1`.
+5. **Services Windows** (administrateur) :
+   ```powershell
+   pwsh -NoProfile -File deploiement\scripts\installer-supervision.ps1
+   ```
+   [`installer-supervision.ps1`](../deploiement/scripts/installer-supervision.ps1) copie et valide la configuration
+   (`promtool`, `blackbox --config.check`), crée le mot de passe de Grafana, installe les services WinSW
+   `windows_exporter`, `blackbox_exporter`, `prometheus`, `grafana` (démarrage automatique différé) et contrôle les cibles.
+6. `ADRESSE_GRAFANA` vaut `http://127.0.0.1:3000/d/oliveconnect-serveur` dans le modèle du service de l'API : le lien
+   « Ouvrir Grafana » de la page Supervision apparaît après `installer-api.ps1 -Reinstaller`. Grafana n'est **pas**
+   publié par Nginx ni par ngrok, et le pare-feu (étape 8) bloque 3000, 9090, 9115 et 9182.
+
+**Contrôle** 📷 : les cibles sont « UP » dans Prometheus (`/targets`) ; les tableaux se remplissent.
 
 ---
 
@@ -746,14 +795,14 @@ bien la configuration Nginx.
 
 ## Étape 15 — Répétition de la soutenance
 
-- [ ] Redémarrer le PC : MongoDB, API, Nginx, ngrok, Prometheus, Grafana, Uptime Kuma repartent seuls.
+- [ ] Redémarrer le PC : MongoDB, API, Nginx, ngrok, windows_exporter, blackbox_exporter, Prometheus, Grafana repartent seuls.
 - [ ] Depuis un téléphone sur le Wi-Fi : connexion avec chaque profil, déclaration avec « Ma position », photo.
 - [ ] Depuis un PC sur un **autre réseau** : `https://<domaine>.ngrok-free.app`, connexion, notification en direct.
 - [ ] Parcours complet : déclaration → validation → planification → départ → livraison → pesée → clôture.
 - [ ] Page Supervision : composants au vert, sauvegarde de la nuit présente, lien Grafana.
 - [ ] Démonstration des mesures en direct : `verifier-securite.ps1` (301, 429, 403, en-têtes) et
       `verifier-performance.ps1` (gzip, MISS → HIT).
-- [ ] Uptime Kuma, Grafana et l'inspection ngrok (`127.0.0.1:4040`) ouverts dans trois onglets.
+- [ ] Grafana (« Disponibilité », « Serveur », « API ») et Prometheus (`/targets`, `/alerts`) ouverts dans des onglets.
 - [ ] Données de démonstration chargées, comptes et mots de passe imprimés pour le jury.
 - [ ] Après la soutenance : `ngrok-fermer.ps1`.
 

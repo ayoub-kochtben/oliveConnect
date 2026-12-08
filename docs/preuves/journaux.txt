@@ -1,0 +1,24 @@
+# Analyse des journaux d'accès de Nginx — 2026-12-08 22:37 — 1 jour(s), dossier C:\oliveconnect\logs\nginx
+
+## Entrée « local » : 298 requête(s)
+   statuts : 101×1  200×203  301×8  400×23  401×3  403×26  404×6  413×2  429×26
+   erreurs serveur 5xx : 0 ; refus par limitation de débit (429) : 26
+   cache de l'API : BYPASS×59  HIT×65  MISS×6  STALE×3 ; taux de réussite 49 %
+   temps de réponse : moyen 12,8 ms, 95e centile 17,0 ms, maximum 2 747,0 ms
+   adresses les plus actives : 127.0.0.1 (287), 192.168.1.52 (11)
+   chemins refusés (403/404) : /inexistant.js (6), /.env (4), /.git/config (3), /actuator/health (3), /.htaccess (2), /actuator/prometheus (2), /application.yml (2), /main.js.map (2)
+
+## Entrée « ngrok » : 39 requête(s)
+   statuts : 200×28  401×2  403×9
+   erreurs serveur 5xx : 0 ; refus par limitation de débit (429) : 0
+   cache de l'API : HIT×1  MISS×1 ; taux de réussite 50 %
+   temps de réponse : moyen 3,1 ms, 95e centile 15,0 ms, maximum 100,0 ms
+   adresses les plus actives : 196.179.1.2 (26), 2c0f:f3a0:80:54a0:18ef:1528:1e4d:b1a2 (5), 203.0.113.5 (4), 2c0f:f3a0:80:946f:18ef:3ac2:248b:9060 (4)
+   chemins refusés (403/404) : /actuator/health (5), /.env (2), /actuator/prometheus (2)
+
+## Entrée « defaut » : 7 requête(s)
+   statuts : 444×7
+   erreurs serveur 5xx : 0 ; refus par limitation de débit (429) : 0
+   temps de réponse : moyen 0,0 ms, 95e centile 0,0 ms, maximum 0,0 ms
+   adresses les plus actives : 192.168.1.52 (4), 127.0.0.1 (3)
+   chemins refusés (403/404) : / (7)

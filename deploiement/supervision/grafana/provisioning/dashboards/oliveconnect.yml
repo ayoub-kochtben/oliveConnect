@@ -1,0 +1,11 @@
+# Tableaux de bord chargés depuis les fichiers JSON du dépôt (deploiement/supervision/grafana/tableaux).
+apiVersion: 1
+providers:
+  - name: oliveconnect
+    folder: OliveConnect
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: C:/oliveconnect/supervision/grafana/tableaux

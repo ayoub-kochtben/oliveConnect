@@ -42,5 +42,5 @@
   <env name="DOSSIER_SAUVEGARDES" value="{{RACINE}}\sauvegardes"/>
   <env name="DOSSIER_JOURNAUX" value="{{RACINE}}\logs\api"/>
   <env name="OUTIL_MONGODUMP" value="{{RACINE}}\outils\mongodb-database-tools\bin\mongodump.exe"/>
-  <env name="ADRESSE_GRAFANA" value=""/>
+  <env name="ADRESSE_GRAFANA" value="http://127.0.0.1:3000/d/oliveconnect-serveur"/>
 </service>
