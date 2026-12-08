@@ -568,14 +568,25 @@ direct (WebSocket), « Ma position » sur un téléphone en 4G ; `…/actuator/h
 
 ## Étape 8 — Pare-feu
 
+> **Préparé le 2026-12-08, à lancer en administrateur** — script
+> [`configurer-pare-feu.ps1`](../deploiement/scripts/configurer-pare-feu.ps1). Constat sur le serveur : pare-feu
+> **désactivé** pour les profils « Privé » et « Domaine » (actif seulement en « Public », profil actuel du Wi-Fi), et
+> l'écouteur Oracle `TNSLSNR.EXE` ouvert sur toutes les adresses au port 8081. Sur un réseau déclaré privé, tout port
+> ouvert du PC était donc joignable.
+
 ```powershell
-New-NetFirewallRule -DisplayName "OliveConnect HTTP"  -Direction Inbound -Protocol TCP -LocalPort 80  -Action Allow -Profile Private
-New-NetFirewallRule -DisplayName "OliveConnect HTTPS" -Direction Inbound -Protocol TCP -LocalPort 443 -Action Allow -Profile Private
+pwsh -NoProfile -File deploiement\scripts\configurer-pare-feu.ps1 -ReseauPrive
 ```
 
-Le réseau Wi-Fi doit être déclaré « Privé » dans Windows. ngrok n'a besoin d'**aucune** règle entrante (tunnel sortant).
-L'API (8081), MongoDB (27017), l'entrée du tunnel (8088), l'inspection ngrok (4040), Prometheus (9090), Grafana (3000)
-et Uptime Kuma (3001) écoutent sur `127.0.0.1` : ils ne sont pas joignables depuis le réseau.
+1. Pare-feu actif sur les trois profils, entrées bloquées par défaut, sorties permises (ngrok, tuiles de carte).
+2. `-ReseauPrive` : le Wi-Fi de la démonstration est déclaré « Privé ».
+3. Groupe de règles « OliveConnect », recréé à chaque lancement :
+   - **autoriser** TCP 80 et 443, profil Privé seulement, **pour `nginx.exe` uniquement** ;
+   - **bloquer**, tous profils, TCP 8081 (API), 8088 (entrée du tunnel), 27017 (MongoDB), 4040 (ngrok), 9090
+     (Prometheus), 3000 (Grafana), 3001 (Uptime Kuma). Ces services écoutent déjà sur `127.0.0.1` ; une règle de
+     blocage l'emporte sur toute autorisation : deuxième barrière, qui couvre aussi l'écouteur Oracle sur 8081.
+
+ngrok n'a besoin d'**aucune** règle entrante (tunnel sortant) : l'accès public ne dépend pas du pare-feu.
 
 **Contrôle** : depuis un autre PC du réseau, `Test-NetConnection 192.168.1.52 -Port 443` réussit, `-Port 8081`,
 `-Port 8088`, `-Port 4040` et `-Port 27017` échouent.
@@ -583,6 +594,20 @@ et Uptime Kuma (3001) écoutent sur `127.0.0.1` : ils ne sont pas joignables dep
 ---
 
 ## Étape 9 — Sauvegardes
+
+> **Réalisé le 2026-12-08** (sauf la tâche planifiée, à créer en administrateur) :
+> - `mongodump` avec le compte `oliveconnect` de l'API (comme la sauvegarde de 3 h) : réussi, rôles des séries
+>   temporelles compris ;
+> - [`tester-restauration.ps1 -NouvelleSauvegarde`](../deploiement/scripts/tester-restauration.ps1) : sauvegarde par le
+>   compte `sauvegarde`, restauration dans `oliveconnect_restauration`, **20 collections identiques** (documents et
+>   index, séries temporelles comprises), base de restauration supprimée — preuve :
+>   [`docs/preuves/sauvegarde.txt`](preuves/sauvegarde.txt). La base de production est encore presque vide : relancer
+>   le script avant le rapport, quand elle contiendra des données ;
+> - [`copier-sauvegardes.ps1`](../deploiement/scripts/copier-sauvegardes.ps1) : copie vers `D:\oliveconnect-copies`
+>   (autre volume ; un disque externe ou OneDrive protégerait aussi d'une panne du PC : `-Destination`), 30 jours
+>   gardés, configuration **sans secret** ; journal dans `C:\oliveconnect\logs\sauvegardes\`. Tâche à 3 h 30 :
+>   `pwsh -NoProfile -File deploiement\scripts\copier-sauvegardes.ps1 -InstallerTache` (administrateur).
+> - Attention : il ne reste que **6 Go libres sur C:** (base, sauvegardes, journaux, cache de Nginx).
 
 1. Vérifier la sauvegarde existante : page Supervision → « Sauvegarder maintenant » → un fichier
    `oliveconnect-AAAAMMJJ-HHMMSS` et son `.photos.zip` apparaissent ; `SupervisionControllerTest` passe enfin.

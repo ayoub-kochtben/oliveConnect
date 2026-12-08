@@ -1,0 +1,33 @@
+# Test de sauvegarde et de restauration de la base OliveConnect — 2026-12-08 21:55
+
+1. Sauvegarde créée par mongodump (compte « sauvegarde », rôle backup) en 0,2 s
+   fichier : C:\oliveconnect\sauvegardes\oliveconnect-20261208-215532.archive.gz — 2 855 octets — 2026-12-08 21:55
+   photos des signalements : pas d'archive à côté (sauvegarde faite hors de l'API, ou aucune photo)
+
+2. Restauration dans la base « oliveconnect_restauration » (compte « sauvegarde », rôle restore) en 3,3 s : 2 document(s) restored successfully. 0 document(s) failed to restore.
+
+3. Nombre de documents, production → base restaurée (index production → restaurés)
+   alertes                                         0 → 0        index  5 → 5  [identique]
+   approvisionnements                              0 → 0        index  3 → 3  [identique]
+   capacites_pressoirs                             0 → 0        index  2 → 2  [identique]
+   codes_reinitialisation                          0 → 0        index  3 → 3  [identique]
+   demandes_recolte                                0 → 0        index  5 → 5  [identique]
+   equipes                                         0 → 0        index  3 → 3  [identique]
+   imports                                         0 → 0        index  4 → 4  [identique]
+   indisponibilites                                0 → 0        index  3 → 3  [identique]
+   messages_envoyes                                0 → 0        index  2 → 2  [identique]
+   notifications                                   0 → 0        index  3 → 3  [identique]
+   parametres                                      1 → 1        index  1 → 1  [identique]
+   pressoirs                                       0 → 0        index  3 → 3  [identique]
+   receptions                                      0 → 0        index  5 → 5  [identique]
+   releves_maturite (série temporelle)             0 → 0        index  1 → 1  [identique]
+   releves_meteo (série temporelle)                0 → 0        index  1 → 1  [identique]
+   ressources                                      0 → 0        index  4 → 4  [identique]
+   tournees                                        0 → 0        index  5 → 5  [identique]
+   utilisateurs                                    1 → 1        index  6 → 6  [identique]
+   varietes                                        0 → 0        index  3 → 3  [identique]
+   vergers                                         0 → 0        index  4 → 4  [identique]
+
+4. Base « oliveconnect_restauration » supprimée ; la production n'a pas été modifiée.
+
+Résultat : restauration complète, 20 collections identiques.
