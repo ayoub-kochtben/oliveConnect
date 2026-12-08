@@ -273,247 +273,44 @@ Get-Content logs\nginx.pid                    # PID du processus maître
 
 Introduire volontairement une faute (point-virgule manquant) dans `nginx.conf`, lancer `nginx -t` puis
 `nginx -s reload` : le validateur signale la ligne, et l'instance en cours **continue avec l'ancienne configuration**.
-Captures pour le rapport (réutilisables pour le compte rendu du TP 5).
+Captures pour le rapport (réutilisables pour le compte rendu du TP 5). Fait le 08/12/2026 : sortie complète dans
+[`docs/preuves/tp5-cycle-de-vie.txt`](preuves/tp5-cycle-de-vie.txt) (maître conservé et worker remplacé au
+`reload` ; configuration fautive refusée, site toujours en 200 ; configuration d'origine gardée en
+`conf\nginx.conf.origine` pour l'analyse des contextes).
 
 À retenir pour Windows : Nginx pour Windows n'utilise réellement **qu'un seul worker** et au plus **1024 connexions**
 par worker (méthode `select`) ; la configuration en tient compte (`worker_processes 1;`).
 
 ### 3.2 Configuration du projet : fichiers et contextes (TP 5, parties 2 et 3)
 
-La configuration est découpée en quatre fichiers versionnés dans `deploiement/nginx/` et copiés dans
-`C:\oliveconnect\outils\nginx\conf\` par `installer.ps1`. Chaque directive est placée au contexte le plus haut où elle
-a un sens, et commentée (le rapport reprend le schéma global → events → http → server → location).
+La configuration est découpée en quatre fichiers, **versionnés dans `deploiement/nginx/`** (la référence : ce plan ne
+les recopie plus) et copiés dans `C:\oliveconnect\outils\nginx\conf\` par `installer-nginx.ps1` ou
+`recharger-nginx.ps1`. Chaque directive est placée au contexte le plus haut où elle a un sens, et commentée avec le
+numéro de la mesure (S1 à S7, P1 à P6) qu'elle met en œuvre.
 
-**`nginx.conf`** — contextes global, `events`, `http` et les hôtes virtuels :
+| Fichier | Contenu |
+|---|---|
+| [`nginx.conf`](../deploiement/nginx/nginx.conf) | contextes global (`worker_processes 1`, journal des erreurs), `events` (`worker_connections 1024`), `http` (format de journal `oliveconnect`, `server_tokens off`, délais, zones de limitation, gzip, `open_file_cache`, `proxy_cache_path`, `upstream` avec `keepalive`) et les 4 hôtes virtuels : 0 par défaut (`return 444`), 1 HTTP → HTTPS, 2 HTTPS réseau local (+ `/actuator/` réservé à `127.0.0.1`), 3 ngrok sur `127.0.0.1:8088` (`real_ip`) |
+| [`oliveconnect-commun.conf`](../deploiement/nginx/oliveconnect-commun.conf) | inclus par les hôtes 2 et 3 : racine Angular et `try_files`, pages d'erreur, fichiers interdits, durées de cache navigateur, `/api/` (avec la limitation renforcée des points d'entrée de connexion en location imbriquée), cache du proxy sur `/api/public/` et `/api/inscription/delegations`, WebSocket `/ws` |
+| [`proxy-api.conf`](../deploiement/nginx/proxy-api.conf) | `proxy_pass` vers l'`upstream`, en-têtes `Host`, `X-Forwarded-For`, `X-Forwarded-Proto`, délais |
+| [`securite-entetes.conf`](../deploiement/nginx/securite-entetes.conf) | `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `Content-Security-Policy` |
 
-```nginx
-# ── Contexte global ───────────────────────────────────────────────
-worker_processes  1;                      # Nginx pour Windows : un seul worker traite les connexions
-error_log  C:/oliveconnect/logs/nginx/error.log warn;
-pid        logs/nginx.pid;
+Points appris pendant les essais du 08/12/2026 (déjà corrigés dans les fichiers) :
 
-events {
-    worker_connections  1024;             # plafond de Nginx pour Windows
-}
-
-http {
-    include       mime.types;
-    default_type  application/octet-stream;
-
-    # ── Journal (TP 5 : IP, date, méthode, URI, statut, taille, durée ; TP 6 : état du cache) ──
-    log_format oliveconnect '$remote_addr [$time_iso8601] "$request_method $request_uri $server_protocol" '
-                            'statut=$status taille=$body_bytes_sent duree=$request_time '
-                            'amont=$upstream_response_time cache=$upstream_cache_status hote=$host';
-
-    # ── Sécurité commune (étape 5) ──
-    server_tokens off;                    # « Server: nginx » sans numéro de version, pages d'erreur comprises
-    client_max_body_size  6m;             # photos de 5 Mo, rien au-delà
-    client_header_timeout 10s;            # coupe les clients trop lents (attaque « slowloris »)
-    client_body_timeout   30s;
-    send_timeout          30s;
-    keepalive_timeout     30s;
-
-    # ── Limitation de débit (étape 5) ──
-    geo $exempte_limitation {             # adresses exemptées (PC du test de charge, étape 13), vide par défaut
-        default 0;
-    }
-    map $exempte_limitation $cle_limitation {
-        0 $binary_remote_addr;            # une zone par adresse IP cliente
-        1 "";                             # clé vide = jamais limitée
-    }
-    limit_req_zone $cle_limitation zone=connexion:10m rate=10r/m;   # connexion, inscription, mot de passe oublié
-    limit_req_zone $cle_limitation zone=api:10m       rate=10r/s;   # reste de l'API
-    limit_req_status    429;              # au lieu de 503 par défaut : « trop de requêtes », pas « panne »
-    limit_req_log_level warn;
-
-    # ── Performance (étape 6) ──
-    gzip              on;
-    gzip_comp_level   5;
-    gzip_min_length   1024;
-    gzip_vary         on;
-    gzip_proxied      any;
-    gzip_types        text/css application/javascript application/json image/svg+xml text/plain application/xml;
-    open_file_cache          max=1000 inactive=60s;
-    open_file_cache_valid    120s;
-    open_file_cache_errors   on;
-    proxy_cache_path C:/oliveconnect/cache/nginx levels=1:2 keys_zone=cache_api:10m
-                     max_size=100m inactive=10m use_temp_path=off;
-
-    upstream api_oliveconnect {
-        server 127.0.0.1:8081;
-        keepalive 16;                     # connexions réutilisées vers l'API (pas de poignée de main TCP par requête)
-    }
-    map $http_upgrade $connexion_amont {  # WebSocket : « upgrade » ; sinon vide pour garder le keepalive
-        default upgrade;
-        ''      '';
-    }
-
-    # ── Hôte virtuel 0 : par défaut — IP inconnue ou nom non déclaré → connexion fermée sans réponse ──
-    server {
-        listen 80  default_server;
-        listen 443 ssl default_server;
-        server_name _;
-        ssl_certificate     C:/oliveconnect/certificats/oliveconnect.pem;      # même certificat : voir 3.3
-        ssl_certificate_key C:/oliveconnect/certificats/oliveconnect-key.pem;
-        access_log C:/oliveconnect/logs/nginx/defaut-access.log oliveconnect;
-        return 444;
-    }
-
-    # ── Hôte virtuel 1 : réseau local en HTTP → redirection permanente vers HTTPS ──
-    server {
-        listen 80;
-        server_name oliveconnect.local 192.168.1.52 localhost;
-        access_log C:/oliveconnect/logs/nginx/local-access.log oliveconnect;
-        return 301 https://$host$request_uri;
-    }
-
-    # ── Hôte virtuel 2 : réseau local en HTTPS ──
-    server {
-        listen 443 ssl;
-        http2 on;
-        server_name oliveconnect.local 192.168.1.52 localhost;
-        ssl_certificate     C:/oliveconnect/certificats/oliveconnect.pem;
-        ssl_certificate_key C:/oliveconnect/certificats/oliveconnect-key.pem;
-        ssl_protocols       TLSv1.2 TLSv1.3;
-        ssl_session_cache   shared:SSL:10m;
-        ssl_session_timeout 1h;
-        access_log C:/oliveconnect/logs/nginx/local-access.log oliveconnect;
-        error_log  C:/oliveconnect/logs/nginx/local-error.log warn;
-
-        location /actuator/ {             # zone sensible : serveur lui-même seulement (TP 6, partie 2.4)
-            allow 127.0.0.1;
-            deny  all;
-            proxy_pass http://api_oliveconnect;
-        }
-        include oliveconnect-commun.conf;
-    }
-
-    # ── Hôte virtuel 3 : accès extérieur par ngrok (étape 7) ──
-    server {
-        listen 127.0.0.1:8088;            # joignable seulement par l'agent ngrok de ce PC
-        server_name <domaine>.ngrok-free.app;
-        set_real_ip_from 127.0.0.1;       # seule source de confiance : l'agent ngrok
-        real_ip_header   X-Forwarded-For; # vraie adresse du visiteur → limitation et journaux justes
-        access_log C:/oliveconnect/logs/nginx/ngrok-access.log oliveconnect;
-        error_log  C:/oliveconnect/logs/nginx/ngrok-error.log warn;
-
-        location /actuator/ { deny all; } # jamais depuis Internet
-        include oliveconnect-commun.conf;
-    }
-}
-```
-
-**`oliveconnect-commun.conf`** — ce que servent à l'identique le réseau local et ngrok :
-
-```nginx
-root  C:/oliveconnect/web;
-index index.html;
-
-# Pages d'erreur personnalisées, le code HTTP d'origine est conservé (TP 5, partie 3.4)
-error_page 403 /erreurs/403.html;
-error_page 404 /erreurs/404.html;
-error_page 429 /erreurs/429.html;
-error_page 500 502 503 504 /erreurs/50x.html;
-location ^~ /erreurs/ {
-    root C:/oliveconnect;
-    internal;                             # inaccessibles en direct
-}
-
-# Fichiers cachés et sensibles : jamais servis (TP 6, partie 2.3)
-location ~ /\.                                                { deny all; }
-location ~* \.(log|ya?ml|env|ini|conf|cfg|bak|old|sql|map|pem|key)$ { deny all; }
-
-# Interface Angular : toute route inconnue revient à index.html (routes côté navigateur)
-location / {
-    try_files $uri $uri/ /index.html;
-}
-location = /index.html {
-    include securite-entetes.conf;
-    add_header Cache-Control "no-cache" always;            # toujours revalidé : une mise à jour est vue tout de suite
-}
-location ~* \.(?:js|css)$ {                                # noms avec empreinte produits par ng build
-    include securite-entetes.conf;
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
-    try_files $uri =404;                                   # fichier absent → vraie 404, jamais index.html
-}
-location ~* \.(?:png|jpe?g|webp|svg|ico|woff2?|ttf)$ {
-    include securite-entetes.conf;
-    add_header Cache-Control "public, max-age=604800" always;   # 7 jours : ces noms ne sont pas tous versionnés
-    try_files $uri =404;
-}
-
-# API : « ^~ » empêche les expressions régulières ci-dessus (.js, .png…) de capturer une adresse de l'API
-location ^~ /api/ {
-    limit_req zone=api burst=30 nodelay;
-    include proxy-api.conf;
-
-    # Points d'entrée publics sensibles : 10 requêtes par minute et par adresse
-    location ~ ^/api/(connexion|administration/connexion|mot-de-passe-oublie|inscription)(/|$) {
-        limit_req zone=connexion burst=5 nodelay;
-        include proxy-api.conf;
-    }
-}
-
-# Réponses publiques mises en cache par Nginx (TP 6, partie 3)
-location ^~ /api/public/ {
-    limit_req zone=api burst=30 nodelay;
-    proxy_cache            cache_api;
-    proxy_cache_valid      200 60s;       # carte publique : un retard de 60 s est acceptable
-    proxy_cache_lock       on;            # une seule requête vers l'API quand plusieurs visiteurs manquent le cache
-    proxy_cache_use_stale  error timeout updating http_500 http_502 http_503 http_504;  # API en panne → dernière copie
-    proxy_cache_background_update on;
-    proxy_ignore_headers   Cache-Control Expires;           # Spring Security envoie « no-cache, no-store »
-    proxy_no_cache         $http_authorization;             # jamais une réponse liée à un compte
-    proxy_cache_bypass     $http_authorization;
-    add_header X-Cache-Statut $upstream_cache_status always;
-    include proxy-api.conf;
-}
-location = /api/inscription/delegations {                  # liste fixe du formulaire d'inscription
-    limit_req zone=api burst=30 nodelay;
-    proxy_cache            cache_api;
-    proxy_cache_valid      200 10m;
-    proxy_ignore_headers   Cache-Control Expires;
-    add_header X-Cache-Statut $upstream_cache_status always;
-    include proxy-api.conf;
-}
-
-# Temps réel (WebSocket STOMP des notifications)
-location /ws {
-    proxy_pass         http://api_oliveconnect;
-    proxy_http_version 1.1;
-    proxy_set_header   Upgrade    $http_upgrade;
-    proxy_set_header   Connection $connexion_amont;
-    proxy_set_header   Host              $host;
-    proxy_set_header   X-Forwarded-For   $remote_addr;
-    proxy_set_header   X-Forwarded-Proto https;
-    proxy_read_timeout 1h;
-}
-```
-
-**`proxy-api.conf`** — le proxy inverse vers l'API :
-
-```nginx
-proxy_pass            http://api_oliveconnect;
-proxy_http_version    1.1;
-proxy_set_header      Connection "";               # active le keepalive vers l'amont
-proxy_set_header      Host              $host;
-proxy_set_header      X-Forwarded-For   $remote_addr;   # adresse réelle (après real_ip pour ngrok)
-proxy_set_header      X-Forwarded-Proto https;          # le visiteur est toujours en HTTPS (443 ou ngrok)
-proxy_connect_timeout 5s;
-proxy_read_timeout    60s;
-include               securite-entetes.conf;
-```
-
-**`securite-entetes.conf`** — en-têtes de sécurité :
-
-```nginx
-add_header X-Content-Type-Options "nosniff" always;
-add_header X-Frame-Options        "DENY" always;
-add_header Referrer-Policy        "no-referrer" always;
-add_header Permissions-Policy     "geolocation=(self), camera=(self), microphone=()" always;
-add_header Strict-Transport-Security "max-age=31536000" always;
-add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.fr; connect-src 'self' wss://$host; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-```
+- **`proxy_pass` seul envoie `Host: api_oliveconnect`** (nom de l'`upstream`), que Tomcat refuse (400) à cause du
+  tiret bas : toute location vers l'API inclut `proxy-api.conf`, qui transmet l'en-tête `Host` du visiteur.
+- **Clé du cache = chemin seul** (`proxy_cache_key $uri`) : la carte publique n'a pas de paramètres ; avec la clé par
+  défaut, `?x=<aléatoire>` contournait le cache et chaque requête allait jusqu'à l'API et MongoDB.
+- **`STALE`** après expiration : avec `proxy_cache_background_update`, Nginx sert l'ancienne copie tout de suite et la
+  rafraîchit en arrière-plan ; un `MISS` ne se voit qu'à la toute première requête d'une adresse.
+- **Hôte ngrok** : `server_name *.ngrok-free.app *.ngrok-free.dev *.ngrok.app` ; aucun nom à reporter dans
+  `nginx.conf` à l'étape 7, puisque ce port ne reçoit que le tunnel.
+- **CSP et Angular** : `ng build` insérait un petit script en ligne (styles critiques, « beasties ») que
+  `script-src 'self'` bloque, ce qui aurait laissé le site **sans styles**. Corrigé par
+  `optimization.styles.inlineCritical: false` dans `angular.json` (configuration `production`).
+- **`curl` de Windows** (schannel) refuse le certificat mkcert faute de pouvoir vérifier sa révocation : ajouter
+  `--ssl-no-revoke` (et `--cacert <racine mkcert>\rootCA.pem` tant que la racine n'est pas installée). Il ne gère pas
+  HTTP/2 : HTTP/2 se vérifie dans les DevTools (colonne « Protocol » = `h2`).
 
 Pourquoi un fichier inclus plutôt qu'un `add_header` dans `http` : **héritage** (TP 5, question 3). Une location qui
 déclare un seul `add_header` (par exemple `Cache-Control`) **n'hérite plus d'aucun** `add_header` des contextes parents ;
@@ -540,9 +337,35 @@ mis en cache. À l'inverse, `root`, `access_log` ou `limit_req` s'héritent tant
 1. Écrire les pages `403.html`, `404.html`, `429.html`, `50x.html` (HTML5, aux couleurs d'OliveConnect, sans aucune
    information technique) dans `deploiement/nginx/erreurs/`, copiées dans `C:\oliveconnect\erreurs\` (la location
    `/erreurs/` a pour `root` `C:/oliveconnect` : `/erreurs/404.html` → `C:\oliveconnect\erreurs\404.html`).
-2. `recharger-nginx.ps1` : `nginx -p C:\oliveconnect\outils\nginx\ -t` puis, seulement si le test passe,
-   `nginx -p … -s reload`.
-3. Installer Nginx comme service avec WinSW (`nginx.xml`, arrêt **gracieux** par `nginx -s quit`, démarrage automatique).
+2. `recharger-nginx.ps1` : copie `deploiement\nginx\*.conf`, `nginx -t`, puis `nginx -s reload` **seulement si** le
+   test passe (sinon l'ancienne configuration est remise).
+3. 🔑 `installer-nginx.ps1 [-AdresseIp <ip fixe>]` (PowerShell 7 administrateur) : copie la configuration et les pages
+   (ancienne configuration gardée dans `conf\sauvegarde-…`), `nginx -t`, ajoute `127.0.0.1 oliveconnect.local` au
+   fichier `hosts`, arrête un Nginx lancé à la main, installe le service WinSW `nginx` (`deploiement/services/nginx.xml` :
+   démarrage automatique, arrêt **gracieux** par `nginx -s quit`, redémarrage en cas d'arrêt anormal, **pas** de
+   dépendance à l'API pour pouvoir servir la page 50x et la carte en cache quand l'API est arrêtée).
+
+Essais du 08/12/2026, Nginx lancé à la main avec la configuration du projet (le certificat de l'étape 4 a été créé
+sans installer la racine mkcert) :
+
+| Contrôle | Résultat |
+|---|---|
+| `nginx -t` | configuration valide |
+| `http://localhost/carte` | `301` → `https://localhost/carte` |
+| `https://localhost/` (racine mkcert fournie à curl) | `200`, en-têtes S3 / S7 présents, `Cache-Control: no-cache` |
+| HTTP/2 (client .NET) | `HTTP/2.0` négocié |
+| `Host: inconnu.test` en HTTP et en HTTPS | connexion fermée (`000`) |
+| `/carte` (route Angular) / `/inexistant.js` | `200` / `404` avec la page « Page introuvable » |
+| `/.env`, `/test.log`, `/x.yml`, `/.git/config` | `403` ×4 |
+| `/actuator/health` depuis `127.0.0.1` / depuis l'adresse réseau | `200` / `403` |
+| 10 connexions en rafale | `400` ×6 puis `429` ×4, page « Trop de requêtes », ligne `limiting requests` dans `local-error.log` |
+| gzip sur `main-*.js` | 405 822 → 119 287 octets (71 % en moins), `Vary: Accept-Encoding` |
+| cache du proxy sur `/api/public/vergers` | `MISS` (`amont=0.009`) puis `HIT` (`duree=0.000`) ; `?x=<aléatoire>` → `HIT` |
+| hôte ngrok `127.0.0.1:8088` avec `X-Forwarded-For: 203.0.113.5` | `200`, journal au nom de `203.0.113.5`, `/actuator/` → `403`, port injoignable depuis le réseau |
+| WebSocket `/ws` | `101 Switching Protocols` |
+
+Reste pour cette étape : lancer `installer-nginx.ps1` (administrateur) ; vérifier l'absence de violation CSP dans un
+navigateur une fois la racine mkcert installée (étape 4).
 
 **Contrôle** 📷 :
 - `nginx -t` → « syntax is ok » ;
@@ -557,7 +380,9 @@ mis en cache. À l'inverse, `root`, `access_log` ou `limit_req` s'héritent tant
 
 ## Étape 4 — HTTPS sur le réseau local
 
-1. Créer le certificat avec tous les noms du site :
+1. Créer le certificat avec tous les noms du site (le certificat est **déjà créé** le 08/12/2026, valable jusqu'au
+   8 mars 2029, dossier `C:\oliveconnect\certificats` réservé aux administrateurs, SYSTEM et à l'utilisateur ; reste
+   `mkcert -install`, qui fait confiance à la racine sur ce PC — Windows demande une confirmation) :
    ```powershell
    mkcert -install
    mkcert -cert-file C:\oliveconnect\certificats\oliveconnect.pem -key-file C:\oliveconnect\certificats\oliveconnect-key.pem oliveconnect.local 192.168.1.52 localhost 127.0.0.1
@@ -657,8 +482,9 @@ sans rien installer, et le GPS fonctionne. C'est le « déploiement en ligne » 
    - créer un compte gratuit sur ngrok.com ;
    - copier le **jeton d'authentification** (tableau de bord → *Your Authtoken*) ; c'est un secret ;
    - réserver le **domaine statique gratuit** (tableau de bord → *Domains*) : l'adresse
-     `https://<domaine>.ngrok-free.app` ne changera plus ; la reporter dans `nginx.conf` (hôte virtuel 3) et dans
-     `ORIGINES_AUTORISEES`.
+     `https://<domaine>.ngrok-free.app` ne changera plus ; la reporter dans `ORIGINES_AUTORISEES`
+     (`installer-api.ps1 -Reinstaller -DomaineNgrok <domaine>`). Rien à changer dans `nginx.conf` : l'hôte virtuel 3
+     accepte `*.ngrok-free.app`, `*.ngrok-free.dev` et `*.ngrok.app`.
 2. **Installer ngrok** dans `C:\oliveconnect\outils\ngrok` (zip officiel, ou `winget install ngrok.ngrok`), puis :
    ```powershell
    ngrok config add-authtoken <JETON_NGROK>
