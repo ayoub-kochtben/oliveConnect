@@ -364,8 +364,9 @@ sans installer la racine mkcert) :
 | hôte ngrok `127.0.0.1:8088` avec `X-Forwarded-For: 203.0.113.5` | `200`, journal au nom de `203.0.113.5`, `/actuator/` → `403`, port injoignable depuis le réseau |
 | WebSocket `/ws` | `101 Switching Protocols` |
 
-Reste pour cette étape : lancer `installer-nginx.ps1` (administrateur) ; vérifier l'absence de violation CSP dans un
-navigateur une fois la racine mkcert installée (étape 4).
+`installer-nginx.ps1` lancé le 08/12/2026 : service `nginx` en marche (LocalSystem, automatique), `oliveconnect.local`
+résolu par le fichier `hosts`, `https://oliveconnect.local` → `200`, `http://` → `301`. Reste : vérifier l'absence de
+violation CSP dans un navigateur une fois la racine mkcert installée (étape 4).
 
 **Contrôle** 📷 :
 - `nginx -t` → « syntax is ok » ;
