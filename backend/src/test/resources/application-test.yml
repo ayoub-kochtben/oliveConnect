@@ -1,7 +1,8 @@
 # Profil des tests : base séparée « oliveconnect_test », vidée par les tests eux-mêmes.
 spring:
   mongodb:
-    uri: mongodb://localhost:27017/oliveconnect_test
+    # MONGO_URI_TESTS quand MongoDB exige un compte (compte « developpement », deploiement/scripts/proteger-mongodb.ps1)
+    uri: ${MONGO_URI_TESTS:mongodb://localhost:27017/oliveconnect_test}
 
 oliveconnect:
   securite:
@@ -12,7 +13,8 @@ oliveconnect:
     mot-de-passe: MotDePasseAdministrateur1
   sauvegarde:
     dossier: target/sauvegardes-test
-    outil-mongodump: "C:/Program Files/MongoDB/Tools/100/bin/mongodump.exe"
+    # Variable OUTIL_MONGODUMP si l'outil est installé ailleurs (serveur : C:/oliveconnect/outils/...)
+    outil-mongodump: ${OUTIL_MONGODUMP:C:/Program Files/MongoDB/Tools/100/bin/mongodump.exe}
   photos:
     dossier: target/photos-test
   imports:

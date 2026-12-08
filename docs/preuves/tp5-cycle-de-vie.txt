@@ -1,0 +1,47 @@
+# TP 5, partie 1 — cycle de vie de Nginx nginx version: nginx/1.30.8 — 2026-12-08 20:08
+
+## Arborescence
+  conf         dossier
+  contrib      dossier
+  docs         dossier
+  html         dossier
+  logs         dossier
+  temp         dossier
+  nginx.exe    6622208 octets
+
+## Démarrage : start nginx
+
+## Requête locale : curl -I http://localhost/
+  HTTP/1.1 200 OK
+  Server: nginx/1.30.8
+  Date: Tue, 08 Dec 2026 19:08:26 GMT
+  Content-Type: text/html
+  Content-Length: 896
+  Last-Modified: Thu, 19 Nov 2026 20:06:52 GMT
+  Connection: keep-alive
+  ETag: "6aff56dc-380"
+  Accept-Ranges: bytes
+  
+
+## Processus (maître = parent du worker)
+  pid=10308  parent=18632  mémoire=8 408 Ko
+  pid=15680  parent=10308  mémoire=8 860 Ko
+  logs\nginx.pid = 10308
+
+## Rechargement à chaud : nginx -s reload
+  maître inchangé (pid 10308) ; worker avant=15680, après=19992 ; site toujours en ligne : 200
+
+## Erreur volontaire (point-virgule retiré après 'worker_connections  1024') puis nginx -t et reload
+  nginx: [emerg] unexpected "}" in C:\oliveconnect\outils\nginx/conf/nginx.conf:14
+  nginx: configuration file C:\oliveconnect\outils\nginx/conf/nginx.conf test failed
+  nginx: [emerg] unexpected "}" in C:\oliveconnect\outils\nginx/conf/nginx.conf:14
+  instance en cours après le reload refusé : HTTP 200 (ancienne configuration conservée)
+  error.log : 2026/12/08 20:08:28 [emerg] 17452#4024: unexpected "}" in C:\oliveconnect\outils\nginx/conf/nginx.conf:14
+  error.log : 2026/12/08 20:08:28 [emerg] 17620#7452: unexpected "}" in C:\oliveconnect\outils\nginx/conf/nginx.conf:14
+  configuration rétablie : nginx: configuration file C:\oliveconnect\outils\nginx/conf/nginx.conf test is successful
+
+## Arrêt gracieux : nginx -s quit
+  processus restants : 0
+
+## Arrêt immédiat : nginx -s stop
+  processus restants : 0

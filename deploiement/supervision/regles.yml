@@ -1,0 +1,53 @@
+# Règles d'alerte de Prometheus (étape 12). Visibles sur http://127.0.0.1:9090/alerts et dans Grafana
+# (Alerting → règles « gérées par la source de données »). Mêmes seuils que la page Supervision de l'application.
+groups:
+  - name: oliveconnect
+    rules:
+      - alert: SiteIndisponible
+        expr: probe_success{job="disponibilite-https"} == 0
+        for: 2m
+        labels: { gravite: critique }
+        annotations:
+          resume: "{{ $labels.instance }} ne répond plus depuis 2 minutes"
+
+      - alert: ApiAbsente
+        expr: up{job="oliveconnect-api"} == 0
+        for: 1m
+        labels: { gravite: critique }
+        annotations:
+          resume: "L'API ne fournit plus ses mesures (service oliveconnect-api arrêté ?)"
+
+      - alert: MongoDBIndisponible
+        expr: probe_success{job="disponibilite-mongodb"} == 0
+        for: 1m
+        labels: { gravite: critique }
+        annotations:
+          resume: "MongoDB ne répond plus sur 127.0.0.1:27017"
+
+      - alert: ProcesseurSature
+        expr: 100 - avg(rate(windows_cpu_time_seconds_total{mode="idle"}[2m])) * 100 > 85
+        for: 5m
+        labels: { gravite: avertissement }
+        annotations:
+          resume: "Processeur au-dessus de 85 % depuis 5 minutes"
+
+      - alert: DisquePresquePlein
+        expr: windows_logical_disk_free_bytes{volume="C:"} / windows_logical_disk_size_bytes{volume="C:"} * 100 < 10
+        for: 10m
+        labels: { gravite: avertissement }
+        annotations:
+          resume: "Moins de 10 % d'espace libre sur C: (base, sauvegardes, journaux)"
+
+      - alert: ErreursServeur
+        expr: sum(rate(http_server_requests_seconds_count{job="oliveconnect-api",status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: { gravite: avertissement }
+        annotations:
+          resume: "L'API renvoie des erreurs 5xx (plus de 6 par minute)"
+
+      - alert: CertificatBientotExpire
+        expr: (probe_ssl_earliest_cert_expiry{job="disponibilite-https"} - time()) / 86400 < 30
+        for: 1h
+        labels: { gravite: avertissement }
+        annotations:
+          resume: "Le certificat HTTPS local expire dans moins de 30 jours"

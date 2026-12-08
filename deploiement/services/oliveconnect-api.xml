@@ -1,0 +1,46 @@
+<!--
+  Service Windows de l'API OliveConnect (WinSW 2.12).
+  MODÈLE SANS SECRET : installer-api.ps1 remplace les {{...}} et écrit le vrai fichier dans C:\oliveconnect\api\,
+  lisible seulement par les administrateurs et SYSTEM. Le fichier rempli ne va jamais dans git.
+-->
+<service>
+  <id>oliveconnect-api</id>
+  <name>OliveConnect API</name>
+  <description>API Spring Boot d'OliveConnect, derrière Nginx (écoute sur 127.0.0.1:8081).</description>
+
+  <executable>{{JAVA}}</executable>
+  <arguments>-Xms256m -Xmx1g -jar "%BASE%\oliveconnect.jar"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <!-- Démarrage automatique, après MongoDB ; redémarrage en cas d'arrêt anormal -->
+  <startmode>Automatic</startmode>
+  <depend>MongoDB</depend>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>20 sec</stoptimeout>
+
+  <!-- Sortie console du service (le journal de l'application est dans DOSSIER_JOURNAUX) -->
+  <logpath>{{RACINE}}\logs\api\service</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+
+  <env name="SPRING_PROFILES_ACTIVE" value="prod"/>
+  <env name="MONGO_URI" value="{{MONGO_URI}}"/>
+  <env name="SECRET_JETON" value="{{SECRET_JETON}}"/>
+  <env name="ADMINISTRATEUR_EMAIL" value="{{ADMINISTRATEUR_EMAIL}}"/>
+  <env name="ADMINISTRATEUR_TELEPHONE" value="{{ADMINISTRATEUR_TELEPHONE}}"/>
+  <env name="ADMINISTRATEUR_MOT_DE_PASSE" value="{{ADMINISTRATEUR_MOT_DE_PASSE}}"/>
+  <env name="PORT_API" value="8081"/>
+  <env name="ADRESSE_ECOUTE" value="127.0.0.1"/>
+  <env name="ORIGINES_AUTORISEES" value="{{ORIGINES_AUTORISEES}}"/>
+  <env name="DOSSIER_IMPORTS" value="{{RACINE}}\data"/>
+  <env name="DOSSIER_PHOTOS" value="{{RACINE}}\uploads\signalements"/>
+  <env name="DOSSIER_SAUVEGARDES" value="{{RACINE}}\sauvegardes"/>
+  <env name="DOSSIER_JOURNAUX" value="{{RACINE}}\logs\api"/>
+  <env name="OUTIL_MONGODUMP" value="{{RACINE}}\outils\mongodb-database-tools\bin\mongodump.exe"/>
+  <env name="ADRESSE_GRAFANA" value="http://127.0.0.1:3000/d/oliveconnect-serveur"/>
+</service>

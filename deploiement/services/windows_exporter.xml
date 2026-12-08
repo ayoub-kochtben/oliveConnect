@@ -1,0 +1,27 @@
+<!--
+  Service Windows « windows_exporter » (WinSW 2.12), supervision d'OliveConnect (étapes 11 et 12). Copié par
+  installer-supervision.ps1 à côté de l'exécutable, sous le nom windows_exporter-service.xml. Aucun secret.
+  Écoute sur 127.0.0.1 seulement : joignable depuis le serveur, ni par le réseau ni par ngrok.
+-->
+<service>
+  <id>windows_exporter</id>
+  <name>windows_exporter (OliveConnect)</name>
+  <description>Mesures du serveur pour Prometheus : processeur, mémoire, disques, réseau, services (127.0.0.1:9182).</description>
+
+  <executable>%BASE%\windows_exporter.exe</executable>
+  <arguments></arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <stoptimeout>20 sec</stoptimeout>
+
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <logpath>C:\oliveconnect\logs\supervision\service</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

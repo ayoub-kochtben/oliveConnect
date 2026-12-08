@@ -1,0 +1,30 @@
+<!--
+  Service Windows de Nginx (WinSW 2.12). Copié par installer-nginx.ps1 à côté de nginx.exe, sous le nom
+  nginx-service.xml (avec nginx-service.exe). Aucun secret.
+  Arrêt GRACIEUX (nginx -s quit) : les requêtes en cours se terminent avant l'arrêt (TP 5, partie 1).
+  Pas de dépendance à l'API : si l'API est arrêtée, Nginx sert la page 50x et la dernière copie de la carte publique.
+-->
+<service>
+  <id>nginx</id>
+  <name>Nginx (OliveConnect)</name>
+  <description>Serveur web et proxy inverse d'OliveConnect (ports 80, 443 et 127.0.0.1:8088 pour ngrok).</description>
+
+  <executable>%BASE%\nginx.exe</executable>
+  <arguments>-p "%BASE%/"</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+
+  <stopexecutable>%BASE%\nginx.exe</stopexecutable>
+  <stoparguments>-p "%BASE%/" -s quit</stoparguments>
+  <stoptimeout>20 sec</stoptimeout>
+
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="5 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <logpath>C:\oliveconnect\logs\nginx\service</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

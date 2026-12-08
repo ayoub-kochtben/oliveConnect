@@ -1,0 +1,27 @@
+<!--
+  Service Windows « prometheus » (WinSW 2.12), supervision d'OliveConnect (étapes 11 et 12). Copié par
+  installer-supervision.ps1 à côté de l'exécutable, sous le nom prometheus-service.xml. Aucun secret.
+  Écoute sur 127.0.0.1 seulement : joignable depuis le serveur, ni par le réseau ni par ngrok.
+-->
+<service>
+  <id>prometheus</id>
+  <name>Prometheus (OliveConnect)</name>
+  <description>Collecte et conservation des mesures, 30 jours ou 5 Go (127.0.0.1:9090).</description>
+
+  <executable>%BASE%\prometheus.exe</executable>
+  <arguments></arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <stoptimeout>20 sec</stoptimeout>
+
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <logpath>C:\oliveconnect\logs\supervision\service</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

@@ -1,0 +1,12 @@
+# Source de données créée au démarrage de Grafana (provisionnement) : rien à cliquer, tout est dans git.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
