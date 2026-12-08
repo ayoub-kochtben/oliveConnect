@@ -4,6 +4,21 @@ spring:
   mongodb:
     uri: ${MONGO_URI}
 
+server:
+  # Derrière Nginx (et ngrok) : seul Nginx parle à l'API, donc l'API n'écoute que sur la machine elle-même
+  address: ${ADRESSE_ECOUTE:127.0.0.1}
+  # Adresse réelle du visiteur et protocole d'origine (https) lus dans X-Forwarded-For / X-Forwarded-Proto,
+  # posés par Nginx (docs/07-plan-deploiement.md, étape 3)
+  forward-headers-strategy: native
+
 logging:
   level:
     root: INFO
+  # Journal dans un fichier, avec rotation : 10 Mo par fichier, 30 jours, 1 Go au plus
+  file:
+    name: ${DOSSIER_JOURNAUX:../logs/api}/oliveconnect.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 1GB

@@ -12,7 +12,8 @@ oliveconnect:
     mot-de-passe: MotDePasseAdministrateur1
   sauvegarde:
     dossier: target/sauvegardes-test
-    outil-mongodump: "C:/Program Files/MongoDB/Tools/100/bin/mongodump.exe"
+    # Variable OUTIL_MONGODUMP si l'outil est installé ailleurs (serveur : C:/oliveconnect/outils/...)
+    outil-mongodump: ${OUTIL_MONGODUMP:C:/Program Files/MongoDB/Tools/100/bin/mongodump.exe}
   photos:
     dossier: target/photos-test
   imports:

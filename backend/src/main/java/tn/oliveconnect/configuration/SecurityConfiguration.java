@@ -33,6 +33,7 @@ import tn.oliveconnect.security.ReponsesSecurite;
  * - Sans état : aucune session serveur, chaque requête porte son jeton d'accès (en-tête Authorization: Bearer).
  *   Pas de cookie de session, donc pas de protection CSRF à activer.
  * - Seules la connexion, l'inscription, le mot de passe oublié, la carte publique et l'état de santé sont publics ;
+ *   les mesures Prometheus (/actuator/prometheus, protégées par l'adresse d'écoute et par Nginx) ;
  *   tout le reste exige un jeton valide (pour le temps réel, le jeton est vérifié dans la connexion STOMP).
  * - Jeton vérifié : signature HS256, date d'expiration et émetteur « oliveconnect ».
  * - À chaque requête, le compte est relu en base ({@link LectureCompteConnecte}) : un compte désactivé perd l'accès
@@ -56,6 +57,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/mot-de-passe-oublie/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // Lu par Prometheus sans jeton ; en production l'API n'écoute que sur 127.0.0.1
+                        // et Nginx refuse /actuator à toute autre adresse que le serveur lui-même
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         // Ouverture du WebSocket : le jeton est vérifié ensuite, dans le message STOMP de connexion
                         .requestMatchers("/ws").permitAll()
                         .anyRequest().authenticated())

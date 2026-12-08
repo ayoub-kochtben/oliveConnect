@@ -25,7 +25,9 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus : mesures lues par Prometheus. En production, l'API n'écoute que sur 127.0.0.1
+        # et Nginx ne relaie /actuator que depuis le serveur lui-même.
+        include: health,info,prometheus
 
 oliveconnect:
   securite:
