@@ -437,20 +437,28 @@ les fichiers statiques garantit que seul un fichier **existant** est servi, et r
 des préfixes `/api/` et `/ws`. La protection XSS repose sur Angular (échappement de toute valeur affichée) et sur la
 CSP (S7).
 
-À faire :
-1. Copier la configuration de l'étape 3, lancer `recharger-nginx.ps1`.
-2. Ouvrir l'application et la console du navigateur : **aucune violation CSP**. Si les styles critiques intégrés par
-   Angular sont bloqués (gestionnaire `onload` refusé), mettre `"inlineCritical": false` dans
-   `angular.json` → `optimization.styles` et reconstruire.
-3. Écrire `verifier-securite.ps1`, qui rejoue les preuves et enregistre la sortie dans `docs/preuves/securite.txt` :
-   ```powershell
-   curl.exe -sI  http://192.168.1.52/                                   # S1 : 301
-   curl.exe -skI https://192.168.1.52/                                  # S3, S7 : en-têtes
-   1..10 | ForEach-Object { curl.exe -sk -o NUL -w "%{http_code} " -X POST https://192.168.1.52/api/connexion -H "Content-Type: application/json" --data "{}" }   # S2
-   "/.env", "/test.log", "/x.yml" | ForEach-Object { curl.exe -sk -o NUL -w "$_ %{http_code}`n" "https://192.168.1.52$_" }   # S4 : 403
-   curl.exe -sk -o NUL -w "%{http_code}" https://192.168.1.52/actuator/health   # S5 : 403 (adresse non locale)
-   curl.exe -sk -o NUL -w "%{http_code}" https://localhost/actuator/health      # S5 : 200
-   ```
+Fait le 08/12/2026 :
+1. Configuration en place (étape 3) ; dans le navigateur, **aucune violation CSP** (étape 4) — le script en ligne
+   d'Angular a été supprimé par `"inlineCritical": false` dans `angular.json`.
+2. 🧪 `deploiement\scripts\verifier-securite.ps1` (sans droits administrateur) rejoue **37 vérifications** et les
+   enregistre dans [`docs/preuves/securite.txt`](preuves/securite.txt) : toutes OK. Détail par mesure :
+
+   | Mesure | Vérifications |
+   |---|---|
+   | S1 | `http://` → `301` (nom et adresse IP) ; certificat vérifié sans `-k` ; **TLS 1.0 et 1.1 refusés, 1.2 et 1.3 acceptés** (`openssl s_client`) ; HSTS |
+   | S2 | 10 connexions en rafale → 6 passent, 4 en `429` ; page « Trop de requêtes » ; trace `limiting requests` |
+   | S3 | `Server: nginx` sur une page et sur une 404 ; version absente des pages d'erreur |
+   | S4 | `/.env`, `/.git/config`, `/.htaccess`, `/oliveconnect.log`, `/application.yml`, `/sauvegarde.bak`, `/main.js.map`, `/rootCA-key.pem` → `403` |
+   | S5 | `/actuator/health` : `200` depuis `127.0.0.1`, `403` depuis l'adresse réseau et par l'entrée ngrok ; `/actuator/prometheus` → `403` |
+   | S6 | `Host: inconnu.test` en HTTP et HTTPS → connexion fermée ; `https://<adresse IP>` (sans SNI) → `200` |
+   | S7 | 4 en-têtes + CSP, présents aussi sur les fichiers mis en cache ; 7 Mo → `413` ; `/api/profil` sans jeton → `401` |
+
+   Le test des versions de TLS passe par **OpenSSL** (fourni avec Git pour Windows) : le `curl` de Windows 10 ne parle
+   pas TLS 1.3 et son échec en TLS 1.1 ne prouverait rien sur le serveur.
+   L'essai S2 bloque la connexion depuis `127.0.0.1` pendant environ une minute.
+
+Reste pour le rapport : les mêmes essais S5 et S6 **depuis un autre PC du réseau** (après le pare-feu de l'étape 8), et
+les captures 📷 (cadenas du navigateur, en-têtes dans les DevTools, page 429).
 
 **Contrôle** 📷 : chaque ligne du tableau a sa preuve ; l'application fonctionne normalement (connexion, carte, photo,
 notifications).
