@@ -1,0 +1,30 @@
+# Configuration du tunnel ngrok d'OliveConnect (étape 7 du plan de déploiement) — MODÈLE SANS SECRET.
+#
+# Le vrai fichier est écrit par deploiement\scripts\installer-ngrok.ps1 dans C:\oliveconnect\secrets\ngrok.yml
+# (lisible seulement par SYSTEM et les administrateurs), avec le jeton du compte ngrok et le domaine statique
+# réservé à la place des deux marques entre chevrons. Ne jamais committer ce fichier rempli.
+#
+# Chemin d'une requête venue d'Internet :
+#   navigateur ─HTTPS─▶ serveurs ngrok ─tunnel sortant chiffré─▶ agent ngrok (ce PC)
+#     ─HTTP─▶ Nginx 127.0.0.1:8088 (hôte virtuel 3 « ngrok ») ─▶ API 127.0.0.1:8081 ou fichiers d'Angular
+# Aucun port n'est ouvert sur la box : c'est l'agent qui ouvre la connexion vers ngrok. Le TLS public est porté
+# par ngrok (certificat valide partout) ; le dernier saut reste sur la boucle locale du PC.
+version: "3"
+
+agent:
+  authtoken: <JETON_NGROK>
+  log: C:/oliveconnect/logs/ngrok/ngrok.log
+  log_level: info
+  log_format: logfmt
+  # Pas d'interface d'inspection locale (http://127.0.0.1:4040) : elle garderait en mémoire le corps des requêtes,
+  # donc les mots de passe envoyés à /api/connexion.
+  web_addr: false
+  update_check: false
+
+endpoints:
+  - name: oliveconnect
+    url: https://<DOMAINE_NGROK>
+    upstream:
+      # Uniquement l'entrée dédiée de Nginx, jamais l'API (8081) ni MongoDB (27017) directement : les mesures de
+      # sécurité (limitation de débit, en-têtes, /actuator/ refusé) s'appliquent donc aussi au public.
+      url: http://127.0.0.1:8088

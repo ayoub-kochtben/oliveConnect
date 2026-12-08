@@ -511,17 +511,21 @@ ngrok crée un tunnel **sortant** entre le PC et Internet, et donne une adresse 
 reconnu par tous les navigateurs : un PC ou un téléphone sur un autre réseau (4G, autre Wi-Fi) ouvre l'application
 sans rien installer, et le GPS fonctionne. C'est le « déploiement en ligne » facultatif des exigences.
 
-1. **Compte et domaine** (à faire par un membre de l'équipe, une seule fois) :
-   - créer un compte gratuit sur ngrok.com ;
-   - copier le **jeton d'authentification** (tableau de bord → *Your Authtoken*) ; c'est un secret ;
-   - réserver le **domaine statique gratuit** (tableau de bord → *Domains*) : l'adresse
-     `https://<domaine>.ngrok-free.app` ne changera plus ; la reporter dans `ORIGINES_AUTORISEES`
-     (`installer-api.ps1 -Reinstaller -DomaineNgrok <domaine>`). Rien à changer dans `nginx.conf` : l'hôte virtuel 3
-     accepte `*.ngrok-free.app`, `*.ngrok-free.dev` et `*.ngrok.app`.
-2. **Installer ngrok** dans `C:\oliveconnect\outils\ngrok` (zip officiel, ou `winget install ngrok.ngrok`), puis :
+> **Réalisé le 2026-12-08** — ngrok 3.39.13 (zip officiel, signature Authenticode « ngrok, Inc. » vérifiée) dans
+> `C:\oliveconnect\outils\ngrok`. Domaine statique gratuit du compte :
+> **`https://brentley-vasoinhibitory-together.ngrok-free.dev`**. Le tunnel tourne pour l'instant comme **processus
+> de l'utilisateur** (`ngrok http http://127.0.0.1:8088 --inspect=false`, journal
+> `C:\oliveconnect\logs\ngrok\ngrok-utilisateur.log`) : il s'arrête à la fermeture de session. Restent à faire en
+> administrateur, sur place : le service (point 5) et l'ajout du domaine aux origines WebSocket (point 4).
+> Preuves : [`docs/preuves/ngrok.txt`](preuves/ngrok.txt).
+
+1. **Compte et domaine** (une seule fois) : compte gratuit ngrok, jeton d'authentification (secret, jamais dans git ni
+   dans une discussion) enregistré par `ngrok config add-authtoken`, et domaine statique gratuit attribué au compte
+   (tableau de bord → *Domains*). Rien à changer dans `nginx.conf` : l'hôte virtuel 3 accepte `*.ngrok-free.app`,
+   `*.ngrok-free.dev` et `*.ngrok.app`.
+2. **Installer ngrok** dans `C:\oliveconnect\outils\ngrok` (zip officiel), puis essai rapide :
    ```powershell
-   ngrok config add-authtoken <JETON_NGROK>
-   ngrok http --url=https://<domaine>.ngrok-free.app 127.0.0.1:8088     # essai rapide, arrêt par Ctrl+C
+   ngrok http http://127.0.0.1:8088 --inspect=false     # le compte gratuit utilise son domaine statique
    ```
 3. **Hôte virtuel Nginx pour ngrok** : déjà écrit à l'étape 3 (hôte virtuel 3). Il écoute sur `127.0.0.1:8088`, un port
    **réservé au tunnel** : il ne dépend pas de l'en-tête `Host` transmis par ngrok, il n'est pas joignable depuis le
@@ -529,23 +533,20 @@ sans rien installer, et le GPS fonctionne. C'est le « déploiement en ligne » 
    l'adresse du visiteur : la limitation de débit (S2) et les journaux restent justes.
 4. **Origines du temps réel** : `ORIGINES_AUTORISEES` contient l'adresse ngrok (étape 2) ; sinon la connexion
    WebSocket des notifications est refusée depuis cette adresse. Redémarrer l'API après modification.
-5. **ngrok en service Windows** : fichier `C:\oliveconnect\outils\ngrok\ngrok.yml` (copie de `ngrok.exemple.yml` avec le
-   vrai jeton, jamais dans git) :
-   ```yaml
-   version: "2"
-   authtoken: <JETON_NGROK>
-   tunnels:
-     oliveconnect:
-       proto: http
-       addr: 127.0.0.1:8088
-       domain: <domaine>.ngrok-free.app
-   ```
+5. **ngrok en service Windows** : modèle sans secret [`deploiement/ngrok/ngrok.exemple.yml`](../deploiement/ngrok/ngrok.exemple.yml)
+   (format `version: "3"`, point de terminaison `oliveconnect` → `http://127.0.0.1:8088`, interface d'inspection
+   `web_addr: false` pour ne pas garder les mots de passe des requêtes en mémoire). En administrateur, d'abord arrêter
+   le processus utilisateur, puis :
    ```powershell
-   ngrok service install --config C:\oliveconnect\outils\ngrok\ngrok.yml
-   ngrok service start
+   Get-Process ngrok -ErrorAction SilentlyContinue | Stop-Process
+   pwsh -NoProfile -File deploiement\scripts\installer-ngrok.ps1 -Domaine brentley-vasoinhibitory-together.ngrok-free.dev
    ```
-   Le tunnel repart seul au redémarrage du PC. Scripts `ngrok-ouvrir.ps1` / `ngrok-fermer.ps1`
-   (`ngrok service start` / `stop`) pour n'ouvrir l'accès extérieur que pendant les démonstrations et les tests.
+   Le script ([`installer-ngrok.ps1`](../deploiement/scripts/installer-ngrok.ps1)) relit le jeton sans l'afficher,
+   écrit `C:\oliveconnect\secrets\ngrok.yml` (SYSTEM et administrateurs seulement), le valide (`ngrok config check`),
+   installe et démarre le service, puis contrôle `/` → 200, `/api/public/vergers` → 200, `/actuator/health` → 403
+   par Internet. Le tunnel repart seul au redémarrage du PC. [`ngrok-ouvrir.ps1`](../deploiement/scripts/ngrok-ouvrir.ps1)
+   / [`ngrok-fermer.ps1`](../deploiement/scripts/ngrok-fermer.ps1) n'ouvrent l'accès extérieur que pendant les
+   démonstrations et les tests.
 6. **Points d'attention du plan gratuit** :
    - au premier accès depuis un navigateur, ngrok affiche une **page d'avertissement** : cliquer « Visit Site » une fois ;
    - le plan gratuit a des **quotas mensuels** (requêtes et volume) : les consulter dans le tableau de bord ; le test de
@@ -553,8 +554,8 @@ sans rien installer, et le GPS fonctionne. C'est le « déploiement en ligne » 
      économisent ce quota ;
    - l'application devient joignable depuis Internet : mots de passe forts pour tous les comptes, pas de données de
      démonstration à mots de passe connus en production, tunnel fermé en dehors des démonstrations ;
-   - l'interface d'inspection de ngrok, `http://127.0.0.1:4040` (sur le serveur seulement), montre chaque requête
-     reçue par le tunnel : utile pour le dépannage et pour une capture du rapport.
+   - l'interface d'inspection de ngrok (`http://127.0.0.1:4040`) est **désactivée** : elle conserverait le corps des
+     requêtes, donc les mots de passe ; le dépannage passe par `ngrok-access.log` de Nginx et le journal de ngrok.
 7. Noter la décision 1 (HTTPS) comme tranchée dans `docs/05-decisions.md` : mkcert sur le réseau local, ngrok pour
    l'accès extérieur.
 

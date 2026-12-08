@@ -1,0 +1,26 @@
+# Accès public par ngrok — 2026-12-08 21:38
+# https://brentley-vasoinhibitory-together.ngrok-free.dev  →  agent ngrok 3.39.13  →  Nginx 127.0.0.1:8088 (hôte virtuel 3)
+
+/                        attendu 200  obtenu 200  [OK]
+/carte                   attendu 200  obtenu 200  [OK]
+/api/public/vergers      attendu 200  obtenu 200  [OK]
+/api/profil              attendu 401  obtenu 401  [OK]
+/actuator/health         attendu 403  obtenu 403  [OK]
+/actuator/prometheus     attendu 403  obtenu 403  [OK]
+/.env                    attendu 403  obtenu 403  [OK]
+certificat public vérifié par curl : ssl_verify_result=0
+
+En-têtes de sécurité reçus par Internet :
+   Referrer-Policy: no-referrer
+   Server: nginx
+   Strict-Transport-Security: max-age=31536000
+   X-Content-Type-Options: nosniff
+   X-Frame-Options: DENY
+
+Dernières lignes de C:\oliveconnect\logs\nginx\ngrok-access.log (adresse réelle du visiteur, pas 127.0.0.1) :
+   196.179.1.2 [2026-12-08T21:38:25+01:00] "GET /actuator/prometheus HTTP/1.1" statut=403 taille=634 duree=0.000 amont=- cache=- hote=brentley-vasoinhibitory-together.ngrok-free.dev
+   196.179.1.2 [2026-12-08T21:38:25+01:00] "GET /.env HTTP/1.1" statut=403 taille=634 duree=0.000 amont=- cache=- hote=brentley-vasoinhibitory-together.ngrok-free.dev
+   196.179.1.2 [2026-12-08T21:38:26+01:00] "GET / HTTP/1.1" statut=200 taille=415 duree=0.000 amont=- cache=- hote=brentley-vasoinhibitory-together.ngrok-free.dev
+   196.179.1.2 [2026-12-08T21:38:26+01:00] "HEAD / HTTP/1.1" statut=200 taille=0 duree=0.000 amont=- cache=- hote=brentley-vasoinhibitory-together.ngrok-free.dev
+
+Navigateur (panneau intégré) : page d'avertissement ngrok au premier accès, puis accueil OliveConnect avec styles, aucune erreur console (CSP respectée).
