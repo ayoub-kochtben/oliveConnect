@@ -478,18 +478,27 @@ L'exigence demande **au moins 3** mesures. Six sont configurées ; les trois pre
 | P5 | HTTP/2 | `http2 on;` sur le port 443 | plusieurs fichiers sur une seule connexion, en-têtes compressés | colonne « Protocol » = `h2` dans les DevTools |
 | P6 | Cache des descripteurs de fichiers | `open_file_cache` | évite de rouvrir les mêmes fichiers statiques sur le disque à chaque requête | — (décrit, non mesuré) |
 
-À faire :
-1. Comparer avec et sans gzip (TP 5) : mettre temporairement `gzip off;`, recharger, noter la taille transférée de
-   `main-XXXX.js` et la `duree=` dans le journal ; remettre `gzip on;`.
-2. Mesurer le cache du proxy (TP 6) : après chaque rechargement du cache (60 s), une requête `MISS`, puis des `HIT`.
-3. Écrire `verifier-performance.ps1` (sortie dans `docs/preuves/performance.txt`) :
-   ```powershell
-   curl.exe -skI https://192.168.1.52/ -H "Accept-Encoding: gzip"          # P2 : Content-Encoding: gzip
-   curl.exe -skI https://192.168.1.52/main-XXXX.js                          # P3 : max-age=31536000, immutable
-   curl.exe -skI https://192.168.1.52/index.html                            # P3 : no-cache
-   1..3 | ForEach-Object { curl.exe -sk -o NUL -w "%{time_total}s " -D - https://192.168.1.52/api/public/vergers | Select-String "X-Cache-Statut" }   # P1 : MISS puis HIT
-   Get-Content C:\oliveconnect\logs\nginx\local-access.log -Tail 5         # cache=MISS / HIT et duree=
-   ```
+Fait le 08/12/2026 : 🧪 `deploiement\scripts\verifier-performance.ps1` (sans droits administrateur) mesure P1 à P5 et
+enregistre le résultat dans [`docs/preuves/performance.txt`](preuves/performance.txt) :
+
+| Mesure | Résultat mesuré |
+|---|---|
+| P1 cache du proxy | `MISS` (`amont=0.008`, transmis à l'API) puis `HIT` ; temps côté serveur, moyenne sur 20 requêtes : **0,0 ms servi par le cache contre 7,5 ms jusqu'à l'API** (contournement par un en-tête `Authorization`, `cache=BYPASS`) ; `?x=<aléatoire>` → `HIT` ; délégations : `MISS` puis `HIT` |
+| P2 gzip | `main-*.js` 405 822 → 119 287 octets (**−71 %**) ; `styles-*.css` 57 175 → 10 903 octets (**−81 %**) ; `index.html` (415 octets) non compressé, sous le seuil de 1 Ko |
+| P3 cache navigateur | `index.html` : `no-cache` ; JS et CSS à empreinte : `public, max-age=31536000, immutable` ; images : `public, max-age=604800` |
+| P4 keepalive | après 30 requêtes transmises à l'API : **1 seule connexion** Nginx → `127.0.0.1:8081`, réutilisée |
+| P5 HTTP/2 | `HTTP/2.0` négocié (client .NET, certificat vérifié) ; `h2` aussi dans le navigateur (étape 4) |
+| P6 `open_file_cache` | configuré, pas de mesure isolée |
+
+À savoir pour les mesures :
+- un `MISS` ne se voit qu'à la première requête d'une adresse ou après 10 min sans visite (`inactive=10m`) ; après
+  60 s, l'état est `STALE` (copie servie pendant la mise à jour en arrière-plan). Supprimer le fichier du cache ne
+  force pas de `MISS` sous Windows (Nginx garde le fichier ouvert) : le script reprend alors le dernier `MISS` du journal ;
+- la base de production est presque vide : l'écart HIT / API grandira avec les vergers (à remesurer avec les données de
+  démonstration, et sous charge à l'étape 13).
+
+Reste pour le rapport (TP 5, partie 2.4) : captures des DevTools — colonne « Protocol » = `h2`, en-têtes
+`Accept-Encoding` / `Content-Encoding`, tailles « transféré » / « ressource », et « (disk cache) » au second chargement.
 
 **Contrôle** 📷 : MISS puis HIT visibles dans le journal et dans l'en-tête ; tableau « avant / après gzip » rempli ;
 `h2` dans les DevTools.

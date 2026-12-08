@@ -1,0 +1,29 @@
+# Mesures de performance du serveur web OliveConnect — 2026-12-08 20:32
+
+## P1 — cache du proxy inverse sur /api/public/vergers (proxy_cache_valid 200 60s, clé = chemin)
+   3 requêtes successives : HIT, HIT, HIT
+   (cache déjà chaud ; dernier MISS du journal :)
+   127.0.0.1 [2026-12-08T20:31:51+01:00] "GET /api/public/vergers HTTP/1.1" statut=200 taille=2 duree=0.008 amont=0.008 cache=MISS hote=oliveconnect.local
+   paramètre aléatoire ?x=… : HIT (la clé ignore les paramètres : pas de contournement)
+   temps côté serveur, moyenne sur 20 requêtes : servi par le cache (HIT) 0,0 ms ; jusqu'à l'API (BYPASS) 6,8 ms
+   (la base de production est encore presque vide : l'écart grandira avec le nombre de vergers)
+   /api/inscription/delegations (10 min) : HIT, HIT
+
+## P2 — compression gzip (niveau 5, à partir de 1 Ko)
+   main-F57M5Z5E.js             405 822 octets →   119 287 octets avec gzip (71 % en moins) ; Content-Encoding : gzip
+   styles-BT4QJCCL.css           57 175 octets →    10 903 octets avec gzip (81 % en moins) ; Content-Encoding : gzip
+   index.html                       415 octets →       415 octets avec gzip (0 % en moins) ; Content-Encoding : aucun (fichier < 1 Ko)
+
+## P3 — cache du navigateur (Cache-Control)
+   index.html                     /index.html                              Cache-Control : no-cache
+   JavaScript à empreinte         /main-F57M5Z5E.js                        Cache-Control : public, max-age=31536000, immutable
+   feuille de style à empreinte   /styles-BT4QJCCL.css                     Cache-Control : public, max-age=31536000, immutable
+   image ou icône                 /media/layers-2x-TBM42ERR.png            Cache-Control : public, max-age=604800
+
+## P4 — connexions persistantes vers l'API (upstream keepalive 16)
+   après 30 requêtes transmises à l'API : 1 connexion(s) Nginx → 127.0.0.1:8081 ouvertes et réutilisées (sans keepalive : une par requête)
+
+## P5 — HTTP/2
+   protocole négocié avec https://oliveconnect.local : HTTP/2.0 (certificat vérifié)
+
+## P6 — open_file_cache : configuré (max=1000, inactive=60s), sans mesure isolée
