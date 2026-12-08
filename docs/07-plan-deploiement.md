@@ -395,6 +395,21 @@ violation CSP dans un navigateur une fois la racine mkcert installée (étape 4)
    donne le dossier de `rootCA.pem`), sinon le navigateur affiche un avertissement. Avec l'adresse ngrok, rien à
    installer : le certificat de ngrok est reconnu partout.
 
+Fait le 08/12/2026 sur le serveur : `mkcert -install` (racine dans le magasin « Autorités de certification racines de
+confiance » de l'utilisateur, confirmé dans la fenêtre de Windows) ; `https://192.168.1.52` et
+`https://oliveconnect.local` reconnus sans option par curl et par le navigateur ; `http://` → `301`. Dans le
+navigateur : page d'accueil et carte publique stylées, 12 tuiles de carte chargées, protocole `h2`, **aucune erreur ni
+violation CSP** dans la console.
+
+Pour les téléphones, la partie **publique** de la racine est copiée dans
+`C:\oliveconnect\certificat-racine-oliveconnect.crt` (la clé `rootCA-key.pem` du dossier `mkcert -CAROOT` ne quitte
+jamais le serveur : qui la possède peut fabriquer des certificats acceptés par ces téléphones). L'envoyer par câble USB,
+puis :
+- Android : Paramètres → Sécurité → Chiffrement et identifiants → Installer un certificat → Certificat CA ;
+- iPhone : ouvrir le fichier, installer le profil (Réglages → Général → VPN et gestion de l'appareil), puis activer la
+  confiance totale (Réglages → Général → Informations → Réglages des certificats).
+Depuis un téléphone, le port 443 n'est joignable qu'après les règles de pare-feu de l'étape 8.
+
 **Contrôle** 📷 : `curl.exe -sI http://192.168.1.52/` → `301` vers `https://` ; `https://192.168.1.52` sans
 avertissement sur un téléphone préparé ; le bouton « Ma position » remplit la position d'un verger (la géolocalisation
 du navigateur exige HTTPS).
