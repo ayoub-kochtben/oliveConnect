@@ -187,26 +187,49 @@ Ce sont les seules modifications du code ; tout le reste est de la configuration
 
 ## Étape 2 — Installer la base et l'API
 
-1. **Protéger MongoDB** :
-   - créer les comptes avec `mongosh` : un administrateur (`root`), un compte `oliveconnect` avec le rôle `readWrite`
-     sur la base `oliveconnect`, et un compte `sauvegarde` avec les rôles `backup` et `restore` ;
-   - dans `C:\Program Files\MongoDB\Server\7.0\bin\mongod.cfg` : `net.bindIp: 127.0.0.1` et
-     `security.authorization: enabled` ;
-   - redémarrer le service : `Restart-Service MongoDB`.
-2. **Construire** (sur le poste de développement ou sur le serveur) :
-   ```powershell
-   cd backend; .\mvnw clean package
-   cd ..\frontend; npm ci; npx ng build
-   ```
-   Copier `backend\target\oliveconnect-0.0.1-SNAPSHOT.jar` vers `C:\oliveconnect\api\oliveconnect.jar` et le contenu de
-   `frontend\dist\oliveconnect-frontend\browser` vers `C:\oliveconnect\web`.
-3. **Variables d'environnement** dans le fichier du service WinSW `oliveconnect-api.xml` (ce fichier, qui contient
-   les secrets, reste **sur le serveur** ; le dépôt n'a que `variables.exemple.env`) :
+Trois scripts, à lancer dans cet ordre ; les deux marqués 🔑 demandent **PowerShell 7 ouvert en administrateur**.
+
+1. **Protéger MongoDB** — 🔑 `deploiement\scripts\proteger-mongodb.ps1` :
+   - comptes créés avec des mots de passe aléatoires de 32 caractères, **jamais affichés**, écrits dans
+     `C:\oliveconnect\secrets\mongodb.env` (accès : administrateurs, SYSTEM, utilisateur courant) :
+
+     | Compte | Rôles | Usage |
+     |---|---|---|
+     | `administrateur` | `root` | administration de MongoDB |
+     | `oliveconnect` | `readWrite` sur **`oliveconnect_production`** | l'API en production, y compris ses sauvegardes `mongodump` |
+     | `sauvegarde` | `backup`, `restore` | restaurations (étape 9), copies manuelles |
+     | `developpement` | `readWrite` + `dbAdmin` sur `oliveconnect` et `oliveconnect_test` | développement et tests sur ce PC |
+
+   - la production a **sa propre base** `oliveconnect_production` : les données et le compte de démonstration du
+     développement (mot de passe connu, `application-dev.yml`) n'y sont pas ;
+   - `MONGO_URI` et `MONGO_URI_TESTS` (compte `developpement`) enregistrées dans les variables de l'utilisateur :
+     `mvnw spring-boot:run` et `mvnw test` continuent de fonctionner sur ce PC **après réouverture des terminaux et de
+     l'éditeur** (`application-test.yml` lit `MONGO_URI_TESTS`) ;
+   - `mongod.cfg` copié en `mongod.cfg.avant-securite`, puis `security.authorization: enabled` (`bindIp: 127.0.0.1`
+     était déjà en place) et redémarrage du service ;
+   - contrôle intégré : sans compte → lecture refusée ; compte `oliveconnect` → accepté ;
+   - puis `ajuster-roles-mongodb.ps1` (appelé automatiquement, relançable seul) : les séries temporelles
+     (`releves_meteo`, `releves_maturite`) sont stockées dans des collections cachées `system.buckets.*` que
+     `readWrite` ne permet pas de lire. Sans ce rôle, **`mongodump` échoue et aucune sauvegarde n'est faite**. Rôles
+     `lectureSeriesProduction` / `lectureSeriesDeveloppement` : `find` et `listIndexes` sur ces seules collections.
+2. **Construire** — `deploiement\scripts\construire.ps1` (sans droits administrateur ; `-SansTests` pour aller vite) :
+   API → `C:\oliveconnect\api\oliveconnect.jar`, interface → `C:\oliveconnect\web` (`robocopy /MIR`). Si le service
+   tourne, il est arrêté pendant la copie puis relancé : c'est aussi le script de **mise à jour**.
+3. **Installer l'API comme service** — 🔑 `deploiement\scripts\installer-api.ps1 [-AdresseIp <ip fixe>] [-DomaineNgrok <domaine>]` :
+   - crée une fois le secret des jetons et demande le premier administrateur (adresse, téléphone, mot de passe saisis
+     par vous, masqués) → `C:\oliveconnect\secrets\api.env` ;
+   - remplit le modèle `deploiement\services\oliveconnect-api.xml` (sans secret dans git) →
+     `C:\oliveconnect\api\oliveconnect-api.xml`, lisible seulement par les administrateurs et SYSTEM ;
+   - Java réel (`java.home`, pas le raccourci `javapath`), démarrage automatique, dépendance à `MongoDB`, redémarrage
+     après 10 s / 30 s / 60 s en cas d'arrêt anormal, sortie du service dans `logs\api\service` ;
+   - installe, démarre et attend `UP`. Relancer avec `-Reinstaller` pour changer l'adresse IP ou ajouter ngrok.
+
+   Variables placées dans le service (liste fictive dans `deploiement/variables.exemple.env`) :
 
    | Variable | Valeur |
    |---|---|
    | `SPRING_PROFILES_ACTIVE` | `prod` |
-   | `MONGO_URI` | `mongodb://oliveconnect:<mot-de-passe>@127.0.0.1:27017/oliveconnect?authSource=oliveconnect` |
+   | `MONGO_URI` | `mongodb://oliveconnect:<mot-de-passe>@127.0.0.1:27017/oliveconnect_production?authSource=admin` |
    | `SECRET_JETON` | 48 caractères aléatoires |
    | `ADMINISTRATEUR_EMAIL`, `ADMINISTRATEUR_TELEPHONE`, `ADMINISTRATEUR_MOT_DE_PASSE` | premier administrateur |
    | `PORT_API` / `ADRESSE_ECOUTE` | `8081` / `127.0.0.1` |
@@ -215,10 +238,18 @@ Ce sont les seules modifications du code ; tout le reste est de la configuration
    | `OUTIL_MONGODUMP` | chemin de `mongodump.exe` |
    | `ADRESSE_GRAFANA` | rempli à l'étape 12 |
 
-4. **Installer l'API comme service** avec WinSW : `oliveconnect-api.exe install` puis `start`. Dans le fichier XML :
-   `<onfailure action="restart" delay="10 sec"/>`, `<startmode>Automatic</startmode>`, dépendance au service `MongoDB`.
+**Contrôle** : `Invoke-RestMethod http://127.0.0.1:8081/actuator/health` → `UP` ; le service est en démarrage
+automatique ; `Stop-Process` sur le Java du service → il repart seul ; `mvnw test` passe toujours (nouveau terminal).
 
-**Contrôle** : `Invoke-RestMethod http://127.0.0.1:8081/actuator/health` → `UP` ; le service est en démarrage automatique.
+⚠️ Sur ce PC, le service Oracle `TNSLSNR.EXE` écoute aussi le port 8081, mais sur `::` (IPv6). L'API a
+`127.0.0.1:8081` : toujours écrire **`127.0.0.1:8081`** (Nginx, Prometheus, Uptime Kuma), jamais `localhost:8081`,
+qui peut aboutir à Oracle par `::1`.
+
+Fait le 08/12/2026 : service `oliveconnect-api` en marche (LocalSystem, automatique, dépend de MongoDB, redémarrage
+10 s / 30 s / 60 s), santé `UP`, écoute sur `127.0.0.1` seulement, premier administrateur créé dans
+`oliveconnect_production`, MongoDB refuse tout accès sans compte, `mongodump` réussit avec le compte de production,
+200 tests backend verts avec le compte `developpement`. Reste à faire : l'essai d'arrêt brutal du Java du service
+(il faut les droits administrateur).
 
 ---
 
@@ -695,7 +726,8 @@ et Uptime Kuma (3001) écoutent sur `127.0.0.1` : ils ne sont pas joignables dep
 
 1. Vérifier la sauvegarde existante : page Supervision → « Sauvegarder maintenant » → un fichier
    `oliveconnect-AAAAMMJJ-HHMMSS` et son `.photos.zip` apparaissent ; `SupervisionControllerTest` passe enfin.
-   `mongodump` utilise maintenant le compte `sauvegarde` (adresse avec identifiants dans la configuration).
+   `mongodump` passe par l'adresse de l'API (compte `oliveconnect`, `readWrite` suffit pour sauvegarder sa base) ;
+   le compte `sauvegarde` sert aux restaurations.
 2. **Copie hors du serveur** : script `copier-sauvegardes.ps1` (`robocopy`) lancé par une tâche planifiée à 3 h 30
    vers un disque externe ou un dossier synchronisé (OneDrive / Google Drive) ; 30 jours gardés de ce côté.
 3. **Sauvegarde de la configuration** : le même script copie `nginx.conf` et ses fichiers inclus, `ngrok.yml`, les

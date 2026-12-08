@@ -1,7 +1,8 @@
 # Profil des tests : base séparée « oliveconnect_test », vidée par les tests eux-mêmes.
 spring:
   mongodb:
-    uri: mongodb://localhost:27017/oliveconnect_test
+    # MONGO_URI_TESTS quand MongoDB exige un compte (compte « developpement », deploiement/scripts/proteger-mongodb.ps1)
+    uri: ${MONGO_URI_TESTS:mongodb://localhost:27017/oliveconnect_test}
 
 oliveconnect:
   securite:
