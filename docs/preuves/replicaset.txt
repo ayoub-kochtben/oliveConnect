@@ -1,0 +1,124 @@
+=====================================================================
+ PREUVE — Jeu de répliques MongoDB « rs0 » à trois nœuds
+ Projet OliveConnect — module Bases de données massives
+ Relevé du 9 décembre 2026
+=====================================================================
+
+MongoDB 9.0.2 — trois instances mongod sur un seul poste, sans droits
+administrateur, données sous C:\Users\<utilisateur>\oliveconnect-replicaset.
+
+  localhost:27018   priorité 2   nœud 1
+  localhost:27019   priorité 1   nœud 2
+  localhost:27020   priorité 1   nœud 3
+
+Scripts : deploiement/scripts/replicaset-installer.ps1
+          deploiement/scripts/replicaset-demarrer.ps1
+          deploiement/scripts/replicaset-arreter.ps1
+          deploiement/scripts/replicaset-etat.ps1
+
+---------------------------------------------------------------------
+ 1. ÉTAT DU JEU
+---------------------------------------------------------------------
+jeu      : rs0
+membres  : 3
+
+  localhost:27018   PRIMARY     sante=1   retard=0 s
+  localhost:27019   SECONDARY   sante=1   retard=0 s
+  localhost:27020   SECONDARY   sante=1   retard=0 s
+
+oplog    : 128 Mo au maximum
+base     : 21 collections
+
+---------------------------------------------------------------------
+ 2. MIGRATION DES DONNÉES DEPUIS L'INSTANCE AUTONOME (port 27017)
+---------------------------------------------------------------------
+mongodump  : 21 collections exportées
+mongorestore : 211 documents restaurés, 0 échec
+
+Contrôles après migration :
+  collections ................. 21
+  index ....................... 67   (21 index _id automatiques + 46 déclarés)
+  séries temporelles .......... 2    options conservées
+      releves_meteo    : timeField=date  metaField=delegation  granularity=hours
+      releves_maturite : timeField=date  metaField=vergerId    granularity=hours
+  index composé ............... statut_type_date {"statut":1,"type":-1,"dateSouhaitee":1}
+  index géospatial ............ vergers.localisation {"localisation":"2dsphere"}
+  index TTL ................... notifications.dateCreation, expire après 7 776 000 s (90 jours)
+
+Le nombre d'index relevé dans la base (67) correspond exactement à celui
+déclaré dans les classes d'entités : aucun index n'a été perdu.
+
+---------------------------------------------------------------------
+ 3. TRANSACTIONS MULTI-DOCUMENTS  (impossibles en mode autonome)
+---------------------------------------------------------------------
+Essai 1 — transaction validée sur deux collections
+  session.startTransaction()
+  demandes_recolte.updateOne(...)   puis   tournees.updateOne(...)
+  session.commitTransaction()
+  RÉSULTAT : commit ok — 1 demande et 1 tournée modifiées
+
+Essai 2 — transaction annulée sur les deux mêmes collections
+  session.startTransaction()
+  demandes_recolte.updateOne(...)   puis   tournees.updateOne(...)
+  session.abortTransaction()
+  RÉSULTAT : abort ok — 0 demande et 0 tournée modifiées
+
+Les deux écritures sont donc bien validées ou annulées ensemble.
+Champs d'essai retirés après le test.
+
+---------------------------------------------------------------------
+ 4. RÉPLICATION
+---------------------------------------------------------------------
+Écriture sur le primaire avec writeConcern { w: "majority" } :
+  parametres.preuveReplication = "preuve-1796855281226"
+
+Lecture directe sur localhost:27019 (SECONDAIRE) : preuve-1796855281226
+Lecture directe sur localhost:27020 (SECONDAIRE) : preuve-1796855281226
+
+La valeur écrite sur le primaire est présente sur les deux secondaires.
+
+---------------------------------------------------------------------
+ 5. BASCULE APRÈS PANNE DU PRIMAIRE
+---------------------------------------------------------------------
+Arrêt forcé du processus du primaire (port 27018) à 23:28:13.
+
+  nouveau primaire élu : localhost:27019
+  délai mesuré jusqu'à la première réponse : 15,4 s
+  (inclut l'intervalle de sondage du script et le démarrage de mongosh ;
+   l'élection elle-même est plus rapide)
+
+Redémarrage du nœud 1 :
+  il rejoint le jeu, rattrape l'oplog, et reprend la place de PRIMAIRE
+  grâce à sa priorité 2 — sans aucune intervention.
+
+État final : 27018 PRIMARY, 27019 SECONDARY, 27020 SECONDARY.
+
+---------------------------------------------------------------------
+ 6. APPLICATION
+---------------------------------------------------------------------
+backend/src/main/resources/application.yml
+  uri: mongodb://localhost:27018,localhost:27019,localhost:27020
+       /oliveconnect?replicaSet=rs0&w=majority
+
+backend/src/test/resources/application-test.yml
+  même jeu, base oliveconnect_test
+
+Le pilote découvre la topologie au démarrage :
+  « Discovered replica set primary localhost:27018 »
+  requiredClusterType=REPLICA_SET, requiredReplicaSetName='rs0'
+
+Tests automatisés du backend exécutés contre le jeu de répliques :
+  200 tests — 0 échec, 0 erreur, 0 ignoré
+
+---------------------------------------------------------------------
+ 7. CE QUE CELA APPORTE, ET CE QUE CELA N'APPORTE PAS
+---------------------------------------------------------------------
+APPORTE  : les transactions multi-documents, le writeConcern « majority »,
+           la lecture possible sur un secondaire, et une bascule
+           automatique en cas d'arrêt d'un nœud.
+
+N'APPORTE PAS : une véritable tolérance à la panne matérielle. Les trois
+           nœuds sont sur la même machine et le même disque. Trois machines
+           distinctes seraient nécessaires. La sauvegarde nocturne reste
+           donc le seul rempart contre la perte du disque.
+=====================================================================

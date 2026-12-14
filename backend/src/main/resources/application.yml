@@ -6,7 +6,10 @@ spring:
   jackson:
     time-zone: Africa/Tunis
   mongodb:
-    uri: ${MONGO_URI:mongodb://localhost:27017/oliveconnect}
+    # Jeu de réplicas « rs0 » à trois nœuds sur ce poste (27018 primaire, 27019 et 27020 secondaires).
+    # replicaSet active les transactions multi-documents ; w=majority garantit qu'une écriture
+    # validée est présente sur au moins deux nœuds et ne peut donc plus être perdue.
+    uri: ${MONGO_URI:mongodb://localhost:27018,localhost:27019,localhost:27020/oliveconnect?replicaSet=rs0&w=majority}
   servlet:
     multipart:
       # Une photo de signalement : 5 Mo au plus (décision 15)

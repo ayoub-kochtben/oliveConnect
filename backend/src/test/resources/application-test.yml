@@ -2,7 +2,7 @@
 spring:
   mongodb:
     # MONGO_URI_TESTS quand MongoDB exige un compte (compte « developpement », deploiement/scripts/proteger-mongodb.ps1)
-    uri: ${MONGO_URI_TESTS:mongodb://localhost:27017/oliveconnect_test}
+    uri: ${MONGO_URI_TESTS:mongodb://localhost:27018,localhost:27019,localhost:27020/oliveconnect_test?replicaSet=rs0}
 
 oliveconnect:
   securite:

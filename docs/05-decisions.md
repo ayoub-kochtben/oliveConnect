@@ -8,7 +8,7 @@
 | # | Sujet | Décision | Impact |
 |---|---|---|---|
 | 1 | HTTPS (le GPS du téléphone exige https) | **En attente** — à traiter au déploiement. Tendance : certificat auto-signé sur l'adresse IP | Nginx, déploiement |
-| 2 | Enregistrer plusieurs documents « tout ou rien » | MongoDB en mode **replica set** (un seul nœud) + `@Transactional` | docker-compose, services |
+| 2 | Enregistrer plusieurs documents « tout ou rien » | **Fait le 09/12/2026** : jeu de répliques `rs0` à **trois nœuds** sur le poste (27018 primaire, 27019 et 27020 secondaires), sans droits administrateur. Transactions multi-documents vérifiées (validation et annulation). Le modèle continue toutefois de regrouper les données modifiées ensemble dans un même document : une écriture sur un document est déjà atomique | application.yml, deploiement/scripts/replicaset-*.ps1 |
 | 3 | Deux personnes modifient la même donnée | **Verrou optimiste** `@Version` sur DemandeRecolte, Tournee, Pressoir, Ressource → message « modifié par quelqu'un d'autre » (409) | Entités, tests |
 | 4 | Lien entre une personne et son périmètre | Responsable du pressoir **rattaché à un pressoir** (`pressoirId`) ; chef d'équipe n'agit que sur **ses** tournées, le jour prévu | Utilisateur, services, sécurité |
 | 5 | Numéros lisibles (D-118, T-42, AP-21, ADH-0042) | Collection **`counters`** (`findAndModify` + `$inc`) ; l'ObjectId reste l'identifiant interne | Toutes les entités affichées |
@@ -29,6 +29,26 @@
 | 20 | Calendrier des ressources | **Grille faite par nous** (ressources × jours) en Angular + Tailwind, sans bibliothèque payante | Frontend logistique |
 | 21 | Récolte urgente pour aujourd'hui | Demande **URGENTE : aujourd'hui ou plus tard** ; demande **PLANIFIEE : à partir de demain** | Validation, tests |
 | 22 | Fuseau horaire | **Africa/Tunis** partout (serveur, application, conteneurs) | Configuration |
+
+## Jeu de répliques MongoDB (décidé le 09/12/2026)
+
+- **Trois nœuds et non un seul.** Un jeu à un membre suffirait à débloquer les transactions, mais ne montre ni réplication
+  ni élection. Trois membres permettent de démontrer l'oplog et la bascule.
+- **Ports 27018, 27019, 27020.** Le service MongoDB installé (port 27017) n'est pas modifié : pas de droits administrateur
+  nécessaires, et l'installation est entièrement réversible. Données sous `%USERPROFILE%\oliveconnect-replicaset`.
+- **Priorités 2 / 1 / 1.** Après une panne et un redémarrage, le nœud 1 reprend de lui-même la place de primaire :
+  l'adresse du primaire reste prévisible.
+- **`rs.initiate` avec les hôtes explicites** (`localhost:2701X`). Sans cela les membres sont inscrits sous le nom réseau
+  de la machine, que le pilote ne résout pas quand l'application se connecte par `localhost`.
+- **`w=majority` dans l'adresse de connexion.** Une pesée validée est présente sur au moins deux nœuds. Lecture laissée
+  sur le primaire : les volumes du projet ne justifient pas d'accepter une donnée périmée.
+- **Oplog plafonné à 128 Mo** par nœud, cache WiredTiger à 0,25 Go : trois instances sur un poste avec 4,5 Go de disque libre.
+- **Le verrou optimiste est conservé.** Les transactions ne traitent pas le cas de deux personnes qui modifient le même
+  document au travers de deux requêtes HTTP distinctes ; `@Version` reste la réponse à ce risque.
+- **Ce que cela n'apporte pas.** Les trois nœuds partagent la même machine et le même disque : aucune tolérance à la panne
+  matérielle. La sauvegarde nocturne reste le seul rempart contre la perte du disque. Les nœuds ne sont pas des services
+  Windows et ne redémarrent pas seuls : `replicaset-demarrer.ps1` après chaque redémarrage du poste.
+- Mesures : `docs/preuves/replicaset.txt` — 200 tests du backend au vert contre le jeu, 67 index retrouvés après migration.
 
 ## Environnement et outils (décidé le 25/11/2026)
 
