@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>OliveConnect — Rapport de projet (module J2EE / Spring Boot)</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+  @page :first { margin: 0; }
+  @page paysage { size: A4 landscape; margin: 12mm 14mm; }
+
+  :root {
+    --olive: #5b7a1e;
+    --dark: #2f3e12;
+    --ink: #22251c;
+    --gris: #5d6357;
+    --trait: #d8dbd1;
+    --fond: #f6f7f2;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    font-size: 10.4pt;
+    line-height: 1.52;
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------- page de garde ---------- */
+  .garde {
+    height: 297mm; width: 210mm;
+    padding: 34mm 24mm 20mm 24mm;
+    display: flex; flex-direction: column;
+    page-break-after: always;
+    border-top: 14mm solid var(--olive);
+  }
+  .garde .etab { font-size: 11pt; color: var(--gris); letter-spacing: .4px; }
+  .garde h1 { font-size: 40pt; line-height: 1.05; margin: 14mm 0 0 0; color: var(--dark); letter-spacing: -1px; }
+  .garde .accroche { font-size: 14pt; color: var(--olive); font-weight: 600; margin-top: 5mm; }
+  .garde .sous { font-size: 11.5pt; color: var(--gris); margin-top: 3mm; max-width: 135mm; }
+  .garde .module {
+    margin-top: 16mm; padding: 7mm 8mm;
+    background: var(--fond); border-left: 4px solid var(--olive);
+  }
+  .garde .module strong { color: var(--dark); }
+  .garde .bas { margin-top: auto; border-top: 1px solid var(--trait); padding-top: 6mm; font-size: 10pt; }
+  .garde .bas table { width: 100%; border: 0; }
+  .garde .bas td { border: 0; padding: 1.4mm 0; vertical-align: top; }
+  .garde .bas td:first-child { color: var(--gris); width: 38mm; }
+  .garde .bas tr:nth-child(even) td { background: transparent; }
+  .lien, .lien strong { color: var(--olive); text-decoration: none; word-break: break-all; }
+
+  /* ---------- titres ---------- */
+  h2 {
+    font-size: 17pt; color: #fff; background: var(--olive);
+    margin: 0 0 6mm 0; padding: 3.2mm 5mm;
+    page-break-before: always; page-break-after: avoid;
+    border-radius: 2px;
+  }
+  h2.suite { page-break-before: auto; }
+  h3 {
+    font-size: 12.6pt; color: var(--dark); margin: 7mm 0 2.5mm 0;
+    padding-bottom: 1.2mm; border-bottom: 1.5px solid var(--trait);
+    page-break-after: avoid;
+  }
+  h4 { font-size: 10.8pt; color: var(--dark); margin: 5mm 0 1.5mm 0; page-break-after: avoid; }
+  p { margin: 0 0 2.8mm 0; text-align: justify; }
+  ul, ol { margin: 0 0 3mm 0; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  strong { color: var(--dark); }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.1pt; background: var(--fond);
+    padding: 0.3mm 1.1mm; border-radius: 2px; color: #3a4a15;
+  }
+
+  /* ---------- tableaux ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 9.4pt; }
+  tr { page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  th {
+    background: var(--dark); color: #fff; text-align: left;
+    padding: 2mm 2.4mm; font-weight: 600; font-size: 9.2pt;
+  }
+  td { border-bottom: 1px solid var(--trait); padding: 1.9mm 2.4mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafbf7; }
+  td.num { text-align: right; white-space: nowrap; }
+  table.compact { font-size: 8.9pt; }
+  table.compact td, table.compact th { padding: 1.5mm 2mm; }
+
+  /* ---------- blocs de code ---------- */
+  pre {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.5pt; line-height: 1.42;
+    background: #f8f9f4; border: 1px solid var(--trait); border-left: 3px solid var(--olive);
+    padding: 3mm 4mm; margin: 2mm 0 4mm 0;
+    white-space: pre-wrap; page-break-inside: avoid; color: #2a3313;
+  }
+  pre .c { color: #7d8a6a; font-style: italic; }
+
+  /* ---------- figures ---------- */
+  figure { margin: 4mm 0 5mm 0; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid var(--trait); }
+  figure img.large { max-width: 100%; }
+  figcaption {
+    font-size: 8.9pt; color: var(--gris); margin-top: 1.8mm; text-align: left;
+    border-left: 3px solid var(--olive); padding-left: 2.5mm;
+  }
+  figure.paysage {
+    page: paysage; page-break-before: always; page-break-after: always;
+    display: flex; flex-direction: column; justify-content: center; height: 100%;
+  }
+  figure.paysage img { max-height: 160mm; width: auto; max-width: 100%; align-self: center; }
+  figure.paysage figcaption { margin-top: 3mm; }
+
+  /* ---------- encadrés ---------- */
+  .note {
+    background: var(--fond); border-left: 4px solid var(--olive);
+    padding: 3mm 4mm; margin: 3mm 0 4mm 0; font-size: 9.6pt;
+    page-break-inside: avoid;
+  }
+  .note .titre { font-weight: 700; color: var(--dark); display: block; margin-bottom: 1mm; }
+  .attention { background: #fdf7ec; border-left-color: #c08a2a; }
+
+  .chiffres { display: flex; flex-wrap: wrap; gap: 3mm; margin: 4mm 0 5mm 0; }
+  .chiffre {
+    flex: 1 1 28mm; min-width: 28mm; background: var(--fond);
+    border: 1px solid var(--trait); border-top: 3px solid var(--olive);
+    padding: 3mm 2mm; text-align: center;
+  }
+  .chiffre .v { font-size: 17pt; font-weight: 700; color: var(--dark); line-height: 1.1; }
+  .chiffre .l { font-size: 8.2pt; color: var(--gris); margin-top: 1mm; }
+
+  .sommaire { font-size: 10.2pt; }
+  .sommaire table { font-size: 10.2pt; }
+  .sommaire td { border-bottom: 1px dotted var(--trait); padding: 1.8mm 2mm; }
+  .sommaire td:first-child { color: var(--olive); font-weight: 700; width: 14mm; }
+  .sommaire tr:nth-child(even) td { background: transparent; }
+
+  .deux-colonnes { column-count: 2; column-gap: 7mm; font-size: 9.6pt; }
+  .deux-colonnes ul { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<!-- ======================= PAGE DE GARDE ======================= -->
+<div class="garde">
+  <div class="etab">Cycle d'ingénieur en informatique — 2<sup>e</sup> année · Année universitaire 2026-2027</div>
+
+  <h1>OliveConnect</h1>
+  <div class="accroche">Plateforme de gestion intelligente de la collecte des olives</div>
+  <div class="sous">
+    Application web de coordination d'une coopérative oléicole de Sfax, de la déclaration de récolte
+    par l'agriculteur jusqu'à la pesée des bennes au pressoir.
+  </div>
+
+  <div class="module">
+    <strong>Rapport de projet — module J2EE</strong><br>
+    API web Spring Boot 4.0 (Java 21, Maven) organisée en couches
+    <em>Controller · Service · DAO · Entity</em>.<br>
+    Ce rapport couvre les quatre livrables demandés : présentation générale, architecture et suivi
+    du projet, diagramme de cas d'utilisation, diagramme de classes, et l'accès au code source complet.
+  </div>
+
+  <div class="bas">
+    <table>
+      <tr><td>Étudiants</td><td><strong>Majd Chorfi · Mahran Hadj Salah · Ayoub Kochtben</strong></td></tr>
+      <tr><td>Code source</td><td><a class="lien" href="https://github.com/majdch22/OliveConnect">https://github.com/majdch22/OliveConnect</a> — dépôt public, branche <code>main</code></td></tr>
+      <tr><td>Technologies</td><td>Spring Boot 4.0.10 · Java 21 · Spring Data MongoDB · Spring Security (JWT) · WebSocket STOMP · Angular 22 · Nginx</td></tr>
+      <tr><td>Date</td><td>10 décembre 2026</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ======================= SOMMAIRE ======================= -->
+<h2 class="suite">Sommaire</h2>
+<div class="sommaire">
+<table>
+  <tr><td>1</td><td><strong>Titre du projet et présentation générale</strong> — contexte, acteurs, parcours métier, périmètre livré</td></tr>
+  <tr><td>2</td><td><strong>Architecture et suivi du projet</strong> — architecture en couches Spring Boot, mécanismes transverses, API REST, tests, organisation et avancement de l'équipe</td></tr>
+  <tr><td>3</td><td><strong>Diagramme de cas d'utilisation</strong> — vue globale, vues par acteur, couverture par l'API</td></tr>
+  <tr><td>4</td><td><strong>Diagramme de classes</strong> — modèle du domaine, associations, cycles de vie, passage au document MongoDB</td></tr>
+  <tr><td>5</td><td><strong>Mise à disposition du code source</strong> — dépôt GitHub, installation, démonstration, hébergement</td></tr>
+  <tr><td>A</td><td><strong>Annexe</strong> — inventaire des adresses de l'API et des tests automatisés</td></tr>
+</table>
+</div>
+
+<div class="note">
+  <span class="titre">Comment lire ce rapport</span>
+  Le projet est réalisé dans le cadre de trois modules (bases de données massives, J2EE, administration
+  des serveurs web). <strong>Ce rapport est centré sur le module J2EE</strong> : tout ce qui concerne la
+  partie serveur Spring Boot — découpage en couches, injection de dépendances, services métier, accès aux
+  données, sécurité, API REST et tests — est traité en détail dans la section 2. La base de données et le
+  déploiement ne sont présentés que dans la mesure où ils expliquent des choix de l'API.
+</div>
+
+<!-- ======================= 1. PRÉSENTATION ======================= -->
+<h2>1. Titre du projet et présentation générale</h2>
+
+<h3>1.1 Le projet en quelques lignes</h3>
+<p>
+  <strong>OliveConnect</strong> est une plateforme web qui gère la collecte des olives d'une coopérative
+  oléicole de la région de Sfax. Elle réunit dans un seul outil les sept profils qui interviennent
+  aujourd'hui séparément — l'agriculteur adhérent, le responsable de collecte, le chef d'équipe de récolte,
+  le responsable logistique, le responsable du pressoir, l'administrateur et le visiteur — et suit chaque
+  récolte de bout en bout : déclaration, validation, planification d'une tournée, exécution sur le terrain,
+  livraison et pesée au pressoir, puis restitution du poids et de la qualité à l'agriculteur.
+</p>
+<p>
+  L'application est utilisable <strong>sur téléphone au verger</strong> comme sur ordinateur au bureau. Elle
+  s'appuie sur une API web Spring Boot, une base de données NoSQL MongoDB et une interface Angular, le tout
+  déployé derrière Nginx.
+</p>
+
+<h3>1.2 Le problème traité</h3>
+<p>
+  La coopérative coordonne aujourd'hui la récolte par téléphone et sur papier. Les conséquences sont
+  connues : les olives attendent au verger et perdent en qualité, les bennes arrivent toutes en même temps
+  au pressoir, les tracteurs sont promis deux fois le même jour, et personne n'a de vue d'ensemble.
+</p>
+<table>
+  <tr><th style="width:32%">Problème constaté</th><th style="width:30%">Conséquence</th><th>Réponse apportée par OliveConnect</th></tr>
+  <tr><td>Demandes de récolte transmises oralement</td><td>Demandes oubliées, urgences noyées dans la masse</td><td>Demande en ligne horodatée, urgences en tête de la file de traitement, historique complet de chaque changement d'état</td></tr>
+  <tr><td>Maturité des vergers inconnue de la coopérative</td><td>Récolte trop tardive, acidité plus élevée</td><td>Signalements géolocalisés par l'agriculteur, relevés de capteurs importés automatiquement, alerte de maturité créée par le système au-delà d'un seuil</td></tr>
+  <tr><td>Tracteurs, bennes et ouvriers affectés deux fois</td><td>Tournées retardées ou annulées</td><td>Détection des conflits au moment de la planification, calendrier des ressources, périodes d'indisponibilité datées</td></tr>
+  <tr><td>Capacité des pressoirs non partagée</td><td>Files d'attente au pont-bascule</td><td>Capacité publiée jour par jour par le responsable du pressoir et utilisée par la planification ; pressoir saturé signalé, autres pressoirs proposés du plus proche au plus éloigné</td></tr>
+  <tr><td>Aucun indicateur de performance</td><td>Décisions prises à l'aveugle</td><td>Tableaux de bord calculés par agrégation directement dans la base</td></tr>
+</table>
+
+<h3>1.3 Les acteurs et leur périmètre</h3>
+<p>
+  Un compte porte <strong>un seul rôle</strong> et ne voit que son périmètre. Ce cloisonnement n'est pas une
+  affaire d'affichage : il est vérifié par le serveur à chaque requête (section 2.7).
+</p>
+<table>
+  <tr><th style="width:26%">Acteur</th><th style="width:38%">Ce qu'il fait</th><th>Périmètre vérifié par le serveur</th></tr>
+  <tr><td><strong>Visiteur</strong></td><td>Consulte la carte publique, demande son inscription</td><td>Données publiques uniquement, positions arrondies à ~100 m, aucun nom d'agriculteur</td></tr>
+  <tr><td><strong>Agriculteur</strong></td><td>Gère ses vergers, déclare ses récoltes, signale maturité ou problème, suit ses collectes</td><td>Ses propres vergers, demandes et signalements seulement</td></tr>
+  <tr><td><strong>Responsable de collecte</strong></td><td>Valide ou rejette les demandes, planifie les tournées, traite les signalements</td><td>Toute la coopérative ; les responsables partagent le même périmètre</td></tr>
+  <tr><td><strong>Chef d'équipe de récolte</strong></td><td>Démarre la tournée, saisit quantités et avancement, signale les problèmes, livre au pressoir</td><td>Ses tournées à lui, et seulement le jour prévu</td></tr>
+  <tr><td><strong>Responsable logistique</strong></td><td>Gère tracteurs, bennes, ouvriers et matériel, remplace une ressource, commande les approvisionnements</td><td>Toutes les ressources, aucune donnée personnelle d'agriculteur</td></tr>
+  <tr><td><strong>Responsable du pressoir</strong></td><td>Pèse les bennes, note la qualité, publie la capacité du jour</td><td>Le seul pressoir auquel son compte est rattaché</td></tr>
+  <tr><td><strong>Administrateur</strong></td><td>Comptes et rôles, référentiels, paramètres, imports, supervision</td><td>Tout, y compris les actions métier ; l'historique garde toujours l'auteur réel</td></tr>
+  <tr><td><strong>Systèmes externes</strong> (simulés)</td><td>Référentiel coopérative, service météo, capteurs de maturité, système du pressoir</td><td>Fichiers JSON et CSV déposés dans <code>data/</code>, lus par un planificateur</td></tr>
+</table>
+
+<h3>1.4 Le fil conducteur : la vie d'une récolte</h3>
+<p>
+  Ce parcours traverse cinq rôles et quatre collections. Il sert de fil conducteur à tout le rapport : on le
+  retrouve dans le diagramme de cas d'utilisation (section 3), dans le diagramme de classes (section 4) et
+  dans l'exemple de code traversant les couches (section 2.6).
+</p>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:25%">Qui</th><th>Ce qui se passe, côté serveur</th></tr>
+  <tr><td class="num">1</td><td>Agriculteur</td><td>Déclare une récolte : la demande est créée au statut <code>SOUMISE</code>, reçoit un numéro lisible (D-0001), et les responsables de collecte sont prévenus en temps réel — en priorité si la récolte est urgente.</td></tr>
+  <tr><td class="num">2</td><td>Responsable de collecte</td><td>Valide la demande (<code>VALIDEE</code>), puis la place dans une tournée. Le serveur refuse la création si une ressource ou un chef d'équipe est déjà pris ce jour-là, et avertit si les bennes ne couvrent pas la quantité ou si le pressoir est saturé. La demande passe <code>PLANIFIEE</code>.</td></tr>
+  <tr><td class="num">3</td><td>Chef d'équipe</td><td>Démarre la tournée le jour prévu seulement (<code>EN_COURS</code>), coche les ressources présentes, saisit verger par verger la quantité récoltée et l'avancement, puis déclare la livraison (<code>LIVREE</code>) une fois tous les vergers récoltés.</td></tr>
+  <tr><td class="num">4</td><td>Responsable du pressoir</td><td>Pèse chaque benne : le poids est refusé au-delà de 110 % de la capacité de la benne, la catégorie de qualité est calculée à partir de l'acidité, et le poids est réparti entre les vergers au prorata des quantités récoltées.</td></tr>
+  <tr><td class="num">5</td><td>Le système</td><td>À la dernière benne, la tournée est <code>CLOTUREE</code> et chaque demande <code>TERMINEE</code> avec son poids reçu, son acidité et sa catégorie ; l'agriculteur reçoit le résultat par notification et par SMS.</td></tr>
+</table>
+
+<h3>1.5 Ce qui est livré</h3>
+<div class="chiffres">
+  <div class="chiffre"><div class="v">28</div><div class="l">contrôleurs REST</div></div>
+  <div class="chiffre"><div class="v">42</div><div class="l">services métier</div></div>
+  <div class="chiffre"><div class="v">18</div><div class="l">repositories (DAO)</div></div>
+  <div class="chiffre"><div class="v">21</div><div class="l">entités <code>@Document</code></div></div>
+  <div class="chiffre"><div class="v">135</div><div class="l">adresses de l'API</div></div>
+  <div class="chiffre"><div class="v">200</div><div class="l">tests automatisés</div></div>
+</div>
+<table>
+  <tr><th style="width:34%">Élément</th><th>État au 10/12/2026</th></tr>
+  <tr><td>Fonctionnalités de l'énoncé</td><td><strong>5 sur 5</strong> couvertes (minimum demandé : 4) : plateforme de collecte, alertes terrain, gestion des ressources, carte interactive, tableau de bord</td></tr>
+  <tr><td>Cas d'utilisation</td><td>34 cas (UC01 à UC71) couverts par 10 fonctionnalités livrées une par une, chacune complète : API + écrans + tests</td></tr>
+  <tr><td>API Spring Boot</td><td>210 classes Java, ~15 000 lignes, 7 espaces métier + services transverses</td></tr>
+  <tr><td>Interface Angular 22</td><td>146 fichiers TypeScript, 87 composants autonomes, 69 routes, ~17 900 lignes</td></tr>
+  <tr><td>Tests</td><td>200 tests serveur (JUnit 5 + MockMvc + MongoDB de test) : <strong>0 échec</strong> ; 21 fichiers de tests Angular (Vitest)</td></tr>
+  <tr><td>Exploitation</td><td>Imports automatiques planifiés, sauvegardes <code>mongodump</code> nocturnes, page de supervision, mesures Prometheus / Grafana, déploiement Nginx</td></tr>
+</table>
+
+<h3>1.6 Place du module J2EE dans le projet</h3>
+<p>
+  Le projet alimente trois modules à partir d'un même code. La répartition ci-dessous explique le choix de
+  contenu de ce rapport.
+</p>
+<table>
+  <tr><th style="width:30%">Module</th><th>Ce que le projet apporte</th><th style="width:18%">Dans ce rapport</th></tr>
+  <tr><td>J2EE</td><td>API web Spring Boot en couches Controller / Service / DAO / Entity, injection de dépendances, Spring Data, sécurité, REST, tests</td><td><strong>Section 2 en détail</strong></td></tr>
+  <tr><td>Bases de données massives</td><td>Schéma MongoDB, règles de transformation du modèle objet, index, agrégations, séries temporelles, requêtes géographiques</td><td>Sections 2.9 et 4.4, résumé</td></tr>
+  <tr><td>Administration des serveurs web</td><td>Nginx en proxy inverse, HTTPS, sauvegardes, journaux, supervision, pare-feu, accès public</td><td>Section 5.4, résumé</td></tr>
+</table>
+
+<!-- ======================= 2. ARCHITECTURE ======================= -->
+<h2>2. Architecture et suivi du projet</h2>
+
+<h3>2.1 Vue d'ensemble</h3>
+<p>
+  L'architecture est une architecture <strong>trois tiers classique</strong> : un client riche (Angular) qui
+  ne contient aucune règle métier, une API web Spring Boot qui porte toutes les règles, et une base de
+  données MongoDB. Nginx sert les fichiers de l'interface et relaie les appels <code>/api</code> et la
+  connexion temps réel <code>/ws</code> vers l'API. Les sources externes simulées sont lues périodiquement
+  par l'API elle-même.
+</p>
+
+<figure>
+  <img src="diagrams/figures/architecture-couches.png" alt="Architecture en couches d'OliveConnect">
+  <figcaption><strong>Figure 1 — Architecture technique.</strong> Toute requête traverse les quatre couches
+  dans le même ordre : contrôleur, service, repository, entité. La couche de service, mise en évidence,
+  concentre les règles de gestion ; le contrôleur et le repository restent volontairement minces.</figcaption>
+</figure>
+
+<h3>2.2 Choix techniques et justification</h3>
+<table>
+  <tr><th style="width:17%">Couche</th><th style="width:30%">Choix</th><th>Justification</th></tr>
+  <tr><td>API</td><td><strong>Spring Boot 4.0.10</strong>, Java 21, Maven (wrapper <code>mvnw</code>)</td><td>Imposé par le module. Spring Initializr ne propose plus la branche 3.x ; le pilote MongoDB livré avec Spring Boot 4 est compatible avec la version 9 du serveur installée sur le poste.</td></tr>
+  <tr><td>Persistance</td><td><strong>Spring Data MongoDB</strong> (<code>MongoRepository</code> + <code>MongoTemplate</code>)</td><td>Les requêtes simples sont dérivées du nom de la méthode, sans code ; les requêtes complexes (agrégations, géo) passent par <code>MongoTemplate</code>. Une seule API de persistance pour les deux besoins.</td></tr>
+  <tr><td>Base</td><td><strong>MongoDB 9</strong>, jeu de répliques à trois nœuds</td><td>Requêtes géographiques natives pour la carte, pipeline d'agrégation pour les tableaux de bord, documents imbriqués pour les agrégats métier (tournée + étapes), collections <em>time-series</em> pour les relevés de capteurs.</td></tr>
+  <tr><td>Sécurité</td><td>Spring Security, jeton <strong>JWT HS256</strong>, mots de passe BCrypt</td><td>API sans session (<em>stateless</em>), droits par rôle déclarés sur les méthodes, aucun cookie donc aucune protection CSRF à gérer.</td></tr>
+  <tr><td>Temps réel</td><td><strong>WebSocket STOMP</strong> (<code>spring-websocket</code>)</td><td>Les notifications sont poussées à chaque personne sur sa file privée plutôt que récupérées par sondage.</td></tr>
+  <tr><td>Validation</td><td>Bean Validation (<code>spring-boot-starter-validation</code>)</td><td>La forme des données est vérifiée par annotations sur les DTO, hors du code métier.</td></tr>
+  <tr><td>Supervision</td><td>Spring Boot Actuator + Micrometer / Prometheus</td><td><code>/actuator/health</code> pour la disponibilité, <code>/actuator/prometheus</code> pour les mesures lues par Grafana.</td></tr>
+  <tr><td>Interface</td><td>Angular 22 + Tailwind CSS 4</td><td>Même organisation en couches que l'API (services injectables, intercepteurs, gardes), formulaires réactifs natifs, mise en page « téléphone d'abord ».</td></tr>
+  <tr><td>Serveur web</td><td>Nginx 1.30</td><td>Imposé par le module d'administration : fichiers statiques, proxy inverse, compression, cache, en-têtes de sécurité.</td></tr>
+</table>
+<div class="note">
+  <span class="titre">Deux choix d'équipe assumés</span>
+  <strong>Pas de Docker</strong> : tout est installé directement sur le poste puis sur le serveur, ce qui
+  correspond au mode d'installation étudié en administration des serveurs. Conséquence directe sur les
+  tests : <strong>Testcontainers est remplacé par une base MongoDB de test séparée</strong>
+  (<code>oliveconnect_test</code>), vidée avant chaque test.
+</div>
+
+<h3>2.3 Les quatre couches de l'API</h3>
+<p>
+  Le découpage exigé par le module est appliqué sans exception : <strong>une couche ne saute jamais la
+  suivante</strong>. Un contrôleur n'appelle jamais un repository, un repository ne contient aucune règle,
+  et une entité ne sort jamais de l'API (les DTO le font à sa place).
+</p>
+<table>
+  <tr><th style="width:16%">Couche</th><th style="width:24%">Annotations</th><th style="width:32%">Responsabilité</th><th>Exemple (demandes de récolte)</th></tr>
+  <tr><td><strong>Controller</strong></td><td><code>@RestController</code>, <code>@RequestMapping</code>, <code>@PreAuthorize</code>, <code>@Valid</code></td><td>Exposer l'adresse REST, valider la forme de la requête, contrôler le rôle, lire l'identité dans le jeton, déléguer</td><td><code>DemandeRecolteController</code> sous <code>/api/agriculteur/demandes</code></td></tr>
+  <tr><td><strong>Service</strong></td><td><code>@Service</code></td><td>Règles de gestion, transitions d'état, historique, notifications, orchestration entre domaines</td><td><code>DemandeRecolteService.declarer / modifier / annuler</code></td></tr>
+  <tr><td><strong>Repository (DAO)</strong></td><td><code>MongoRepository</code>, <code>MongoTemplate</code></td><td>Lecture et écriture : requêtes dérivées du nom, critères, agrégations</td><td><code>DemandeRecolteRepository</code></td></tr>
+  <tr><td><strong>Entity</strong></td><td><code>@Document</code>, <code>@Indexed</code>, <code>@Version</code>, <code>@CreatedDate</code></td><td>Forme du document stocké, index, verrou optimiste, méthodes de changement d'état</td><td><code>DemandeRecolte</code> → collection <code>demandes_recolte</code></td></tr>
+  <tr><td><strong>DTO</strong></td><td><code>record</code> Java</td><td>Ce qui entre et sort de l'API ; jamais l'entité elle-même</td><td><code>DemandeRequete</code>, <code>DemandeReponse</code></td></tr>
+</table>
+<p>
+  L'<strong>injection de dépendances se fait par constructeur</strong>, générée par
+  <code>@RequiredArgsConstructor</code> de Lombok sur des champs <code>private final</code> : les
+  dépendances d'une classe sont visibles d'un coup d'œil et un service ne peut pas être construit à moitié.
+</p>
+
+<h3>2.4 Organisation du code : un paquet par domaine</h3>
+<p>
+  Plutôt qu'un paquet <code>controllers</code>, un paquet <code>services</code> et un paquet
+  <code>repositories</code>, le code est organisé <strong>par domaine métier</strong> : chaque dossier
+  contient ses quatre couches. Ouvrir <code>demande/</code>, c'est voir d'un seul coup l'entité, le
+  repository, le service, le contrôleur et les DTO des demandes de récolte. Ce découpage a aussi permis à
+  trois étudiants de travailler sur des domaines différents sans se gêner.
+</p>
+<table class="compact">
+  <tr><th style="width:24%">Famille</th><th style="width:40%">Paquets <code>tn.oliveconnect.*</code></th><th>Contenu</th></tr>
+  <tr><td>Comptes et accès</td><td><code>connexion</code>, <code>inscription</code>, <code>motdepasse</code>, <code>utilisateur</code>, <code>security</code>, <code>administration</code></td><td>Connexion, jetons, inscription des agriculteurs, mot de passe oublié, gestion des comptes et des rôles</td></tr>
+  <tr><td>Récolte</td><td><code>verger</code>, <code>demande</code>, <code>alerte</code>, <code>tournee</code>, <code>carte</code>, <code>tableaudebord</code></td><td>Cœur métier : vergers, demandes, signalements, planification et exécution des tournées, carte, indicateurs</td></tr>
+  <tr><td>Ressources et pressoirs</td><td><code>ressource</code>, <code>logistique</code>, <code>pressoir</code>, <code>referentiel</code></td><td>Tracteurs, bennes, ouvriers, équipes, indisponibilités, calendrier, approvisionnements, réceptions, capacités, variétés</td></tr>
+  <tr><td>Données externes</td><td><code>importation</code>, <code>parametres</code></td><td>Imports planifiés avec contrôle de conformité, journal des imports, paramètres modifiables de l'application</td></tr>
+  <tr><td>Services transverses</td><td><code>notification</code>, <code>sms</code>, <code>compteur</code>, <code>supervision</code>, <code>configuration</code>, <code>common</code>, <code>demonstration</code></td><td>Notifications et temps réel, SMS simulés, numéros lisibles, état du serveur et sauvegardes, configuration, gestion des erreurs, jeu de démonstration</td></tr>
+</table>
+
+<h4>Conventions d'écriture adoptées par le groupe</h4>
+<ul>
+  <li><strong>Aucune abréviation</strong> dans le code ni à l'écran : <code>RESPONSABLE_COLLECTE</code> et non <code>RESP_COLLECTE</code> ; les commentaires citent la règle en toutes lettres plutôt qu'un code à retenir.</li>
+  <li>Noms métier en français, mots techniques en anglais : <code>ConnexionService</code>, <code>UtilisateurRepository</code>.</li>
+  <li>Tests nommés comme des phrases : <code>deux_demandes_actives_pour_le_meme_verger_et_la_meme_date_sont_refusees</code>.</li>
+  <li>Une fonctionnalité à la fois, complète (API + écran + tests) et qui marche avant de passer à la suivante.</li>
+</ul>
+
+<h3>2.5 Le socle Spring Boot : dépendances Maven</h3>
+<p>
+  Le projet est construit avec Maven et le <em>parent</em> <code>spring-boot-starter-parent</code> 4.0.10,
+  qui fixe les versions de toutes les bibliothèques. Le dépôt embarque le <em>wrapper</em>
+  (<code>mvnw</code>) : il n'est pas nécessaire d'installer Maven pour compiler le projet.
+</p>
+<table class="compact">
+  <tr><th style="width:42%">Dépendance</th><th>Ce qu'elle apporte au projet</th></tr>
+  <tr><td><code>spring-boot-starter-webmvc</code></td><td>Serveur HTTP embarqué, contrôleurs REST, conversion JSON (Jackson)</td></tr>
+  <tr><td><code>spring-boot-starter-data-mongodb</code></td><td>Repositories dérivés, <code>MongoTemplate</code>, correspondance objet ↔ document, création des index au démarrage</td></tr>
+  <tr><td><code>spring-boot-starter-security</code> + <code>-oauth2-resource-server</code></td><td>Chaîne de filtres de sécurité, <code>@PreAuthorize</code>, BCrypt, vérification et fabrication des jetons JWT (Nimbus)</td></tr>
+  <tr><td><code>spring-boot-starter-validation</code></td><td>Bean Validation sur les DTO (<code>@NotNull</code>, <code>@Min</code>, <code>@Size</code>…)</td></tr>
+  <tr><td><code>spring-boot-starter-websocket</code></td><td>Point d'entrée <code>/ws</code>, protocole STOMP, courtier en mémoire pour les notifications</td></tr>
+  <tr><td><code>spring-boot-starter-actuator</code> + <code>micrometer-registry-prometheus</code></td><td><code>/actuator/health</code>, mesures JVM et HTTP au format Prometheus, histogramme des temps de réponse</td></tr>
+  <tr><td><code>lombok</code></td><td><code>@Getter/@Setter</code> sur les entités, <code>@RequiredArgsConstructor</code> pour l'injection par constructeur</td></tr>
+  <tr><td><code>*-test</code> (webmvc, security, data-mongodb, validation, actuator)</td><td>JUnit 5, AssertJ, MockMvc, utilitaires de test Spring Security et Spring Data</td></tr>
+</table>
+
+<h4>Configuration par profils</h4>
+<p>
+  Trois fichiers de configuration séparent ce qui change d'un environnement à l'autre, et
+  <strong>aucune valeur sensible n'est écrite en dur</strong> pour la production : elle vient d'une variable
+  d'environnement. Les réglages propres à l'application sont lus dans un <code>record</code> typé
+  (<code>@ConfigurationProperties(prefix = "oliveconnect")</code>) plutôt que par des <code>@Value</code>
+  dispersés.
+</p>
+<pre><span class="c"># application.yml (extrait)</span>
+spring:
+  mongodb:
+    uri: ${MONGO_URI:mongodb://localhost:27018,localhost:27019,localhost:27020/oliveconnect?replicaSet=rs0&amp;w=majority}
+server:
+  port: ${PORT_API:8081}
+management:
+  endpoints:
+    web: { exposure: { include: health,info,prometheus } }
+oliveconnect:
+  securite:
+    secret-jeton: ${SECRET_JETON}      <span class="c"># obligatoire en production, aucune valeur par défaut</span>
+    duree-jeton: 8h                    <span class="c"># une journée de récolte</span>
+    tentatives-avant-blocage: 5
+    duree-blocage: 15m
+  sauvegarde: { dossier: ../sauvegardes, conservation: 7, planification: "0 0 3 * * *" }
+  imports:    { dossier: ../data, planification-active: true }</pre>
+<table class="compact">
+  <tr><th style="width:24%">Profil</th><th>Rôle</th></tr>
+  <tr><td><code>dev</code> (par défaut)</td><td>Poste de développement : secret de démonstration, journaux en mode <em>debug</em>, jeu de données et comptes de démonstration créés au démarrage</td></tr>
+  <tr><td><code>test</code></td><td>Base <code>oliveconnect_test</code> séparée, imports automatiques désactivés, dossiers de travail sous <code>target/</code></td></tr>
+  <tr><td><code>prod</code></td><td>Tout vient des variables d'environnement ; l'API n'écoute que sur <code>127.0.0.1</code> (seul Nginx lui parle), journal dans un fichier avec rotation 10 Mo / 30 jours</td></tr>
+</table>
+
+<h3>2.6 Exemple complet : une requête traverse les quatre couches</h3>
+<p>
+  Voici le cas d'utilisation UC11 « Déclarer une récolte », de l'appel HTTP à l'écriture en base. C'est
+  l'illustration la plus directe du découpage en couches.
+</p>
+
+<figure class="paysage">
+  <img src="diagrams/uml/seq-2-declarer-recolte.png" alt="Diagramme de séquence — Déclarer une récolte">
+  <figcaption><strong>Figure 2 — Diagramme de séquence du cas UC11.</strong> Le scénario nominal et les deux
+  scénarios alternatifs (verger d'un autre agriculteur, demande déjà existante) avec les codes HTTP
+  réellement renvoyés par l'API.</figcaption>
+</figure>
+
+<h4>a) Le contrôleur — aucune règle métier</h4>
+<pre>@RestController
+@RequestMapping("/api/agriculteur/demandes")
+@PreAuthorize("hasRole('AGRICULTEUR')")
+@RequiredArgsConstructor
+public class DemandeRecolteController {
+
+    private final DemandeRecolteService demandeService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public DemandeReponse declarer(@Valid @RequestBody DemandeRequete requete,
+                                   @AuthenticationPrincipal Jwt agriculteur) {
+        return demandeService.declarer(requete, agriculteur.getSubject());
+    }
+}</pre>
+<p>
+  Trois annotations suffisent à poser le contrat : l'adresse, le rôle autorisé, et la validation du corps de
+  la requête. <strong>L'identité n'est jamais prise dans le corps de la requête</strong> mais lue dans le
+  jeton (<code>agriculteur.getSubject()</code>) : un agriculteur ne peut donc pas déclarer une récolte au
+  nom d'un autre, même en modifiant la requête.
+</p>
+
+<h4>b) Le DTO d'entrée — la forme des données</h4>
+<pre>public record DemandeRequete(
+        @NotBlank(message = "Choisissez le verger.")                      String vergerId,
+        @NotNull(message = "Choisissez le type de récolte.")              TypeRecolte type,
+        @NotNull(message = "Choisissez la date souhaitée.")               LocalDate dateSouhaitee,
+        @Min(value = 1,      message = "Entre 1 et 100 000 kg.")
+        @Max(value = 100000, message = "Entre 1 et 100 000 kg.")          int quantiteEstimeeKg,
+        @Size(max = 300, message = "300 caractères au maximum.")          String commentaire) { }</pre>
+<p>
+  Les messages sont rédigés pour l'utilisateur final : ils sont renvoyés tels quels par l'API et affichés
+  par Angular <strong>sous le champ concerné</strong> (section 2.7).
+</p>
+
+<h4>c) Le service — toutes les règles de gestion</h4>
+<pre>public DemandeReponse declarer(DemandeRequete requete, String agriculteurId) {
+    Verger verger = vergerActif(requete.vergerId(), agriculteurId);   <span class="c">// le verger lui appartient (403 sinon)</span>
+    verifierDate(requete);                                            <span class="c">// urgente dès aujourd'hui, planifiée dès demain, dans la campagne</span>
+    verifierPasDeDoublon(requete, "");                                <span class="c">// une seule demande active par verger et par date (409)</span>
+
+    DemandeRecolte demande = new DemandeRecolte();
+    demande.setNumero(compteurService.prochainCode("DEMANDE", "D-%04d"));
+    demande.setAgriculteurId(agriculteurId);
+    remplir(demande, requete, verger);
+    demande.setDateSoumission(horloge.instant());
+    demande.changerStatut(StatutDemande.SOUMISE, horloge.instant(), agriculteurId, null);  <span class="c">// historique</span>
+    DemandeRecolte enregistree = demandeRepository.save(demande);
+
+    boolean urgente = enregistree.getType() == TypeRecolte.URGENTE;
+    NouvelleNotification contenu = NouvelleNotification.simple(CategorieNotification.COLLECTE,
+            (urgente ? "Demande urgente " : "Nouvelle demande ") + enregistree.getNumero(),
+            resume(enregistree), "/collecte");
+    notificationService.notifierRole(Role.RESPONSABLE_COLLECTE, urgente ? contenu.enPriorite() : contenu);
+    return DemandeReponse.depuis(enregistree);
+}</pre>
+<p>
+  Le service est le seul endroit où une règle est écrite. On y lit, dans l'ordre : le contrôle
+  d'appartenance, les règles de date, l'anti-doublon, l'attribution du numéro lisible, l'inscription du
+  changement d'état dans l'historique, l'enregistrement, puis la notification. Le service reçoit
+  <strong>une horloge (<code>Clock</code>) injectée</strong> au lieu d'appeler <code>Instant.now()</code> :
+  les tests peuvent ainsi figer la date.
+</p>
+
+<h4>d) Le repository — des requêtes sans code</h4>
+<pre>public interface DemandeRecolteRepository extends MongoRepository&lt;DemandeRecolte, String&gt; {
+
+    List&lt;DemandeRecolte&gt; findByAgriculteurIdOrderByDateSouhaiteeDesc(String agriculteurId);
+
+    <span class="c">/** Une demande active existe-t-elle déjà pour ce verger et cette date (en ignorant la demande modifiée) ? */</span>
+    boolean existsByVergerIdAndDateSouhaiteeAndStatutInAndIdNot(String vergerId, LocalDate date,
+            Collection&lt;StatutDemande&gt; statuts, String id);
+
+    boolean existsByVergerId(String vergerId);
+}</pre>
+<p>
+  Aucune implémentation n'est écrite : Spring Data construit la requête à partir du nom de la méthode. Le
+  nom long est volontaire — il énonce la règle qu'il sert.
+</p>
+
+<h4>e) L'entité — la forme du document et ses index</h4>
+<pre>@Document(collection = "demandes_recolte")
+@CompoundIndexes({
+    @CompoundIndex(name = "agriculteur_statut", def = "{'agriculteurId': 1, 'statut': 1}"),
+    @CompoundIndex(name = "verger_date",        def = "{'vergerId': 1, 'dateSouhaitee': 1}"),
+    <span class="c">// File de planification : par état, urgentes d'abord, puis par date souhaitée</span>
+    @CompoundIndex(name = "statut_type_date",   def = "{'statut': 1, 'type': -1, 'dateSouhaitee': 1}")
+})
+@Getter @Setter @NoArgsConstructor
+public class DemandeRecolte {
+
+    @Id      private String id;
+    @Version private Long version;                 <span class="c">// verrou optimiste (409 si deux personnes modifient)</span>
+    @Indexed(unique = true) private String numero; <span class="c">// D-0001…</span>
+    ...
+    private List&lt;ChangementStatut&gt; historique = new ArrayList&lt;&gt;();
+
+    public record ChangementStatut(StatutDemande ancien, StatutDemande nouveau,
+                                   Instant date, String auteurId, String commentaire) { }
+
+    <span class="c">/** Change l'état et l'inscrit dans l'historique. */</span>
+    public void changerStatut(StatutDemande nouveau, Instant date, String auteurId, String commentaire) {
+        historique.add(new ChangementStatut(statut, nouveau, date, auteurId, commentaire));
+        statut = nouveau;
+    }
+}</pre>
+<p>
+  L'entité n'est pas une simple structure de données : elle porte les opérations qui garantissent sa
+  cohérence. Il est <strong>impossible de changer le statut sans écrire l'historique</strong>, puisque c'est
+  la même méthode qui fait les deux.
+</p>
+
+<h3>2.7 Les mécanismes transverses</h3>
+
+<h4>a) Sécurité : une API sans session</h4>
+<p>
+  L'API ne garde aucune session en mémoire. Chaque requête porte son jeton d'accès dans l'en-tête
+  <code>Authorization: Bearer</code>. Le jeton est signé en HS256 avec un secret d'au moins 32 caractères,
+  et sa signature, sa date d'expiration et son émetteur sont vérifiés à chaque appel.
+</p>
+<pre>http
+  .csrf(csrf -&gt; csrf.disable())                             <span class="c">// aucun cookie de session : rien à protéger</span>
+  .sessionManagement(s -&gt; s.sessionCreationPolicy(STATELESS))
+  .authorizeHttpRequests(acces -&gt; acces
+      .requestMatchers(POST, "/api/connexion", "/api/administration/connexion").permitAll()
+      .requestMatchers("/api/inscription", "/api/inscription/delegations").permitAll()
+      .requestMatchers(POST, "/api/mot-de-passe-oublie/**").permitAll()
+      .requestMatchers(GET,  "/api/public/**").permitAll()
+      .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
+      .requestMatchers("/ws").permitAll()                   <span class="c">// jeton vérifié dans la trame STOMP CONNECT</span>
+      .anyRequest().authenticated())
+  .oauth2ResourceServer(serveur -&gt; serveur.jwt(jwt -&gt; jwt.jwtAuthenticationConverter(lectureCompteConnecte)))
+  .headers(e -&gt; e.frameOptions(f -&gt; f.deny())
+                 .referrerPolicy(r -&gt; r.policy(NO_REFERRER))
+                 .contentSecurityPolicy(p -&gt; p.policyDirectives("default-src 'none'; frame-ancestors 'none'")));</pre>
+<p>
+  Le point le plus important est le <strong>convertisseur de jeton</strong> : à chaque requête, le compte est
+  <em>relu en base</em> plutôt que cru sur parole.
+</p>
+<pre>@Component @RequiredArgsConstructor
+public class LectureCompteConnecte implements Converter&lt;Jwt, AbstractAuthenticationToken&gt; {
+
+    @Override
+    public AbstractAuthenticationToken convert(Jwt jeton) {
+        Utilisateur compte = utilisateurRepository.findById(jeton.getSubject())
+                .filter(Utilisateur::estActif)
+                .orElseThrow(() -&gt; new DisabledException("Ce compte n'est plus actif."));
+        suiviActivite.noterRequete(compte.getId());
+        var autorite = new SimpleGrantedAuthority("ROLE_" + compte.getRole().name());
+        return new JwtAuthenticationToken(jeton, List.of(autorite), compte.getId());
+    }
+}</pre>
+<p>Trois conséquences concrètes, toutes vérifiées par des tests :</p>
+<ul>
+  <li>Un compte désactivé par l'administrateur <strong>perd l'accès dès sa requête suivante</strong>, sans attendre l'expiration du jeton.</li>
+  <li>Le rôle vient de la base, pas du jeton : un changement de rôle s'applique immédiatement.</li>
+  <li>Le rôle devient une autorité Spring <code>ROLE_…</code>, directement utilisable par <code>@PreAuthorize("hasRole('AGRICULTEUR')")</code>.</li>
+</ul>
+<p>
+  À cela s'ajoutent : mots de passe <strong>BCrypt</strong> (jamais stockés en clair), blocage du compte
+  après 5 mots de passe incorrects pendant 15 minutes, mot de passe provisoire donné par l'administrateur
+  qui <strong>doit</strong> être changé avant d'accéder à l'application, et un contrôle d'appartenance
+  systématique dans les services (« ce verger est-il bien le vôtre ? ») en plus du contrôle de rôle.
+</p>
+
+<h4>b) Gestion des erreurs : une seule forme de réponse</h4>
+<p>
+  Un <code>@RestControllerAdvice</code> unique transforme toutes les exceptions en une réponse JSON de même
+  forme <code>{ statut, code, message, champs, date }</code>. L'interface n'a donc qu'un seul format à
+  comprendre, et une erreur imprévue est écrite dans le journal du serveur <strong>sans jamais exposer de
+  détail technique</strong> à l'utilisateur.
+</p>
+<table class="compact">
+  <tr><th style="width:9%">Code</th><th style="width:38%">Cas</th><th>Exemple dans OliveConnect</th></tr>
+  <tr><td><strong>400</strong></td><td>Saisie invalide (<code>MethodArgumentNotValidException</code>, règle de date, photo trop lourde)</td><td>« Une récolte planifiée se demande au plus tôt pour demain. », renvoyée sous le champ <code>dateSouhaitee</code></td></tr>
+  <tr><td><strong>401</strong></td><td>Jeton absent, expiré, falsifié, ou compte désactivé</td><td>Angular affiche « Session expirée » sur la page de connexion</td></tr>
+  <tr><td><strong>403</strong></td><td>Rôle insuffisant (<code>@PreAuthorize</code>) ou donnée d'un autre utilisateur</td><td><code>VERGER_D_UN_AUTRE_AGRICULTEUR</code></td></tr>
+  <tr><td><strong>404</strong></td><td>Objet ou adresse inconnue</td><td><code>DEMANDE_INTROUVABLE</code></td></tr>
+  <tr><td><strong>409</strong></td><td>Conflit : doublon, état non modifiable, ressource déjà prise, modification concurrente</td><td><code>DEMANDE_EN_DOUBLE</code>, <code>DEMANDE_NON_MODIFIABLE</code>, <code>MODIFIE_PAR_QUELQU_UN_D_AUTRE</code></td></tr>
+  <tr><td><strong>500</strong></td><td>Erreur imprévue</td><td>Message neutre à l'écran, trace complète dans le journal</td></tr>
+</table>
+
+<h4>c) Concurrence : deux personnes, un même document</h4>
+<p>
+  Plusieurs responsables de collecte travaillent en même temps sur les mêmes demandes. Les entités
+  sensibles (<code>DemandeRecolte</code>, <code>Tournee</code>, <code>Approvisionnement</code>) portent un
+  champ <code>@Version</code> : Spring Data ajoute le numéro de version à la condition de mise à jour. Si
+  quelqu'un a modifié le document entre la lecture et l'écriture, MongoDB ne met rien à jour, Spring lève
+  <code>OptimisticLockingFailureException</code> et le gestionnaire d'erreurs renvoie un
+  <strong>409 « Ces informations viennent d'être modifiées par quelqu'un d'autre »</strong>. Aucune
+  modification n'est perdue silencieusement.
+</p>
+
+<h4>d) Notifications en temps réel (WebSocket STOMP)</h4>
+<p>
+  Les notifications sont d'abord <strong>enregistrées</strong> (collection <code>notifications</code>, pour
+  la cloche et la page « Notifications »), puis <strong>poussées</strong> à la personne si elle est
+  connectée. Deux méthodes seulement sont offertes aux autres services :
+  <code>notifierPersonne(id, contenu)</code> et <code>notifierRole(role, contenu)</code> — qui écrit une
+  copie pour chaque compte actif de ce rôle. <strong>Il n'existe aucune diffusion à tout le monde</strong> :
+  c'est une conséquence directe de la règle de cloisonnement des données.
+</p>
+<p>
+  Point technique : un navigateur ne peut pas joindre d'en-tête <code>Authorization</code> à l'ouverture
+  d'un WebSocket. L'ouverture de <code>/ws</code> est donc publique, mais <strong>le jeton est vérifié dans
+  la trame STOMP <code>CONNECT</code></strong>, et chaque personne ne peut s'abonner qu'à sa propre file
+  <code>/user/queue/notifications</code>. Les origines autorisées sont limitées aux pages de l'application.
+</p>
+
+<h4>e) Tâches planifiées : les imports et la sauvegarde</h4>
+<p>
+  L'application lit périodiquement les fichiers déposés par les systèmes externes simulés (référentiels,
+  météo, maturité, capacité des pressoirs). La fréquence n'est pas figée dans le code : elle est
+  <strong>modifiable par l'administrateur depuis l'écran des paramètres</strong>. Un simple
+  <code>@Scheduled(cron = "…")</code> ne suffisait donc pas — le projet implémente
+  <code>SchedulingConfigurer</code>, qui recalcule la prochaine échéance après chaque exécution.
+</p>
+<pre>@Component @RequiredArgsConstructor
+public class PlanificateurImports implements SchedulingConfigurer {
+
+    @Override
+    public void configureTasks(ScheduledTaskRegistrar registre) {
+        if (!proprietes.imports().planificationActive()) { return; }   <span class="c">// désactivé pendant les tests</span>
+        for (SourceImport source : SourceImport.values()) {
+            registre.addTriggerTask(() -&gt; lancer(source), contexte -&gt; {
+                Instant prochain = contexte.lastCompletion() == null
+                        ? horloge.instant().plus(PREMIER_PASSAGE)
+                        : prochaine(source.frequence(parametresService.actuels().imports()), contexte.lastCompletion());
+                synchronized (prochains) { prochains.put(source, prochain); }
+                return prochain;                                       <span class="c">// relu à chaque passage</span>
+            });
+        }
+    }
+}</pre>
+<p>
+  Chaque fichier est contrôlé <strong>ligne par ligne</strong> (format, bornes, référence existante, date
+  non future, doublon dans le fichier). Une ligne refusée n'est jamais enregistrée à moitié ; les lignes
+  valides sont conservées et l'import est marqué « partiel » ; un fichier illisible ou sans aucune ligne
+  conforme est entièrement refusé. Chaque passage laisse une trace dans le journal des imports (lignes lues,
+  acceptées, refusées, effets), et le fichier traité est déplacé dans <code>archive/</code> pour ne jamais
+  être relu. La sauvegarde de la base suit le même principe : une tâche planifiée chaque nuit à 3 h, avec
+  rotation des sept dernières sauvegardes.
+</p>
+
+<h4>f) Supervision</h4>
+<p>
+  Actuator expose <code>/actuator/health</code> (lu par Nginx et par la sonde de disponibilité) et
+  <code>/actuator/prometheus</code> (mesures JVM, mémoire, requêtes HTTP, temps de réponse avec histogramme
+  pour le 95<sup>e</sup> centile). L'API fournit en plus sa propre page de supervision pour
+  l'administrateur : état de chaque composant avec seuils d'alerte (mémoire &gt; 85 %, disque libre &lt; 10 %,
+  base &gt; 200 ms, dernière sauvegarde &gt; 26 h), utilisateurs actifs, dernières erreurs du journal et liste
+  des sauvegardes.
+</p>
+
+<h3>2.8 L'API REST</h3>
+<p>
+  L'API expose <strong>135 adresses</strong> sous le préfixe <code>/api</code>, en JSON. Le découpage suit
+  les espaces de l'application : le préfixe d'une adresse dit à quel rôle elle s'adresse, ce qui rend la
+  matrice des droits lisible d'un coup d'œil.
+</p>
+<table class="compact">
+  <tr><th style="width:24%">Préfixe</th><th class="num" style="width:10%">Adresses</th><th style="width:26%">Rôle exigé</th><th>Contenu</th></tr>
+  <tr><td><code>/api/connexion</code>, <code>/api/inscription</code>, <code>/api/mot-de-passe-oublie</code>, <code>/api/public</code></td><td class="num">7</td><td>public</td><td>Connexion, inscription d'un agriculteur, réinitialisation du mot de passe par code SMS, carte publique</td></tr>
+  <tr><td><code>/api/agriculteur/**</code></td><td class="num">16</td><td>AGRICULTEUR</td><td>Vergers, demandes de récolte, signalements et photos</td></tr>
+  <tr><td><code>/api/collecte/**</code></td><td class="num">20</td><td>RESPONSABLE_COLLECTE, ADMINISTRATEUR</td><td>Demandes à examiner, planification et tournées, signalements, carte, tableau de bord</td></tr>
+  <tr><td><code>/api/chef-equipe/**</code></td><td class="num">8</td><td>CHEF_EQUIPE, ADMINISTRATEUR</td><td>Mes tournées, départ, saisie par verger, retrait d'un verger, problèmes, livraison</td></tr>
+  <tr><td><code>/api/logistique/**</code></td><td class="num">16</td><td>RESPONSABLE_LOGISTIQUE, ADMINISTRATEUR</td><td>Accueil « à traiter », calendrier, indisponibilités, remplacements, approvisionnements et stocks</td></tr>
+  <tr><td><code>/api/pressoir/**</code></td><td class="num">8</td><td>RESPONSABLE_PRESSOIR, ADMINISTRATEUR</td><td>Réception des bennes, historique et export CSV, capacité du jour, tableau de bord</td></tr>
+  <tr><td><code>/api/ressources</code>, <code>/api/equipes</code></td><td class="num">12</td><td>ADMINISTRATEUR, RESPONSABLE_LOGISTIQUE</td><td>Tracteurs, bennes, ouvriers, matériel et équipes (écran partagé entre deux rôles)</td></tr>
+  <tr><td><code>/api/administration/**</code></td><td class="num">38</td><td>ADMINISTRATEUR</td><td>Comptes, inscriptions, référentiels, paramètres, imports, supervision, sauvegardes, SMS envoyés</td></tr>
+  <tr><td><code>/api/profil</code>, <code>/api/notifications</code>, <code>/api/listes</code></td><td class="num">10</td><td>tout compte connecté</td><td>Mon profil, mot de passe, préférences, cloche de notifications, listes de référence</td></tr>
+  <tr><td><code>/ws</code> (STOMP)</td><td class="num">—</td><td>tout compte connecté</td><td>File personnelle <code>/user/queue/notifications</code></td></tr>
+</table>
+<p>
+  Les adresses suivent la logique REST pour les ressources (<code>GET</code>, <code>POST</code>,
+  <code>PUT</code>, <code>DELETE</code>) et nomment explicitement les <strong>transitions d'état</strong>
+  métier, qui ne sont pas de simples mises à jour :
+  <code>POST /api/collecte/demandes/{id}/valider</code>,
+  <code>POST /api/chef-equipe/tournees/{id}/demarrer</code>,
+  <code>POST /api/agriculteur/demandes/{id}/annuler</code>. Ce choix rend l'API lisible et permet d'exiger
+  un corps spécifique (un motif obligatoire pour un rejet, par exemple).
+</p>
+
+<h3>2.9 La couche d'accès aux données</h3>
+<p>
+  <strong>Spring Data MongoDB</strong> a été retenu comme unique API de persistance. Il couvre deux besoins
+  très différents avec le même modèle de programmation :
+</p>
+<table>
+  <tr><th style="width:30%">Besoin</th><th style="width:28%">Outil</th><th>Exemple</th></tr>
+  <tr><td>Lecture ou écriture simple d'un document</td><td>Interface <code>MongoRepository</code>, méthode dérivée de son nom</td><td><code>findByAgriculteurIdOrderByDateSouhaiteeDesc(...)</code> — aucune implémentation à écrire</td></tr>
+  <tr><td>Recherche filtrée, triée et paginée par la base</td><td><code>MongoTemplate</code> + <code>Criteria</code> + <code>Query</code></td><td>Liste des comptes de l'administration : seule la page demandée transite, même avec des centaines d'agriculteurs</td></tr>
+  <tr><td>Calcul d'indicateurs</td><td>Pipeline d'agrégation (<code>$match</code>, <code>$unwind</code>, <code>$group</code>, <code>$lookup</code>)</td><td>Tableau de bord du pressoir : poids reçu, remplissage moyen des bennes, acidité moyenne pondérée, qualité par variété</td></tr>
+  <tr><td>Requête géographique</td><td>Index <code>2dsphere</code>, <code>$geoWithin</code>, <code>$nearSphere</code></td><td>Carte : seuls les vergers de la zone visible sont lus ; recherche du pressoir le plus proche d'un verger</td></tr>
+</table>
+<p>
+  Un principe a été tenu partout : <strong>filtrer, trier, paginer et calculer du côté de la base</strong>,
+  jamais en mémoire dans le service. La file de traitement du responsable de collecte en est le meilleur
+  exemple : elle est triée « urgentes d'abord, puis verger le plus mûr, puis date souhaitée ». Comme la
+  maturité appartient au verger et non à la demande, le tri est réalisé par une agrégation avec
+  <code>$lookup</code> vers la collection <code>vergers</code>, et seule la page demandée est renvoyée.
+</p>
+<p>
+  Les index sont déclarés sur les entités et créés au démarrage (<code>auto-index-creation: true</code>) :
+  67 index au total, dont des index composés taillés pour les requêtes les plus fréquentes, deux index
+  <code>2dsphere</code>, et des index TTL qui font disparaître automatiquement les notifications anciennes
+  (90 jours), les codes de réinitialisation (10 minutes) et les journaux d'import (180 jours).
+</p>
+
+<h3>2.10 Tests</h3>
+<p>
+  Le projet compte <strong>200 tests automatisés côté serveur, tous au vert</strong> (<code>./mvnw test</code>, moins de deux minutes). Le choix a été fait de privilégier des <strong>tests de bout en bout de
+  l'API</strong> plutôt que des tests unitaires avec objets simulés : chaque test part d'une vraie requête
+  HTTP (MockMvc), traverse la vraie chaîne de sécurité, les vrais services et la vraie base MongoDB de test,
+  puis vérifie le code HTTP, le corps JSON et l'état de la base.
+</p>
+<pre>@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+public abstract class TestAvecComptes {  <span class="c">// base vidée avant chaque test ; chaque test crée ses comptes</span>
+    ...
+}
+
+@Test
+void deux_demandes_actives_pour_le_meme_verger_et_la_meme_date_sont_refusees() throws Exception {
+    String vergerId = id(creerVerger(jetonAli, "Verger Nord"));
+    declarer(jetonAli, vergerId, "PLANIFIEE", AUJOURD_HUI.plusDays(2));
+
+    declarer(jetonAli, vergerId, "URGENTE", AUJOURD_HUI.plusDays(2))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code", is("DEMANDE_EN_DOUBLE")));
+}</pre>
+<p>
+  Chaque fonctionnalité est testée avec son <strong>scénario nominal et ses scénarios d'erreur</strong> :
+  droits insuffisants, données d'un autre utilisateur, état non modifiable, doublon, modification
+  concurrente. Les tests nommés comme des phrases servent aussi de documentation de la règle.
+</p>
+<table class="compact">
+  <tr><th style="width:36%">Fichier de test</th><th class="num" style="width:10%">Tests</th><th>Ce qu'il vérifie</th></tr>
+  <tr><td><code>EspaceAgriculteurTest</code></td><td class="num">21</td><td>Vergers, déclaration de récolte, règles de date, doublons, signalements, photos, carte publique, modification concurrente</td></tr>
+  <tr><td><code>AdministrationComptesControllerTest</code></td><td class="num">21</td><td>Création du personnel, rôles, désactivation, mot de passe provisoire, recherche, tri et pagination</td></tr>
+  <tr><td><code>EspaceCollecteTest</code></td><td class="num">19</td><td>Validation et rejet, tri de la file, planification, conflits de ressources, avertissements, annulation, signalements, carte</td></tr>
+  <tr><td><code>ConnexionServiceTest</code> + <code>ConnexionControllerTest</code></td><td class="num">19</td><td>Ordre des contrôles, blocage après échecs, comptes inactifs, séparation des deux pages de connexion</td></tr>
+  <tr><td><code>EspacePressoirTest</code> · <code>EspaceChefEquipeTest</code> · <code>ImportsTest</code></td><td class="num">27</td><td>Pesée hors tolérance, benne reçue deux fois, clôture d'une tournée ; départ hors du jour prévu, livraison incomplète ; fichiers refusés et imports partiels</td></tr>
+  <tr><td><code>SecuriteTest</code></td><td class="num">8</td><td>Jeton falsifié, expiré, d'un autre émetteur ; compte désactivé en cours de session ; en-têtes de sécurité</td></tr>
+  <tr><td>17 autres fichiers</td><td class="num">85</td><td>Référentiels, ressources et équipes, logistique, paramètres, mot de passe oublié, notifications, temps réel, profil, supervision, mesures Prometheus</td></tr>
+</table>
+
+<h3>2.11 Suivi du projet</h3>
+
+<h4>a) Méthode de travail</h4>
+<p>
+  Le projet a été conduit en <strong>fonctionnalités verticales</strong> : plutôt que de construire d'abord
+  toutes les entités, puis tous les services, puis tous les écrans, chaque fonctionnalité a été livrée
+  complète — API, écrans Angular et tests — et vérifiée avant de passer à la suivante. Corollaire tenu
+  tout au long du projet : <em>un document ne reçoit que les champs dont la fonctionnalité en cours a
+  besoin</em>. Dix fonctionnalités ont été livrées ainsi.
+</p>
+<table class="compact">
+  <tr><th style="width:5%">#</th><th style="width:34%">Fonctionnalité</th><th>Contenu principal</th></tr>
+  <tr><td class="num">1</td><td>Accueil et connexion</td><td>Page publique, connexion de tous les profils, page de connexion séparée pour l'administrateur</td></tr>
+  <tr><td class="num">2</td><td>Inscription d'un agriculteur</td><td>Formulaire, unicité du téléphone, de l'e-mail et de la carte d'identité, compte en attente de validation</td></tr>
+  <tr><td class="num">3</td><td>Espace administrateur</td><td>Inscriptions, utilisateurs, référentiels, ressources, carte, paramètres, supervision</td></tr>
+  <tr><td class="num">4</td><td>Espace agriculteur</td><td>Vergers, déclaration de récolte, signalements géolocalisés, suivi</td></tr>
+  <tr><td class="num">5</td><td>Services communs</td><td>Notifications temps réel, SMS simulés, mot de passe oublié, profil, photos, carte publique, aide et visite guidée</td></tr>
+  <tr><td class="num">6</td><td>Espace du responsable de collecte</td><td>Tableau de bord, file des demandes, planification des tournées, suivi, signalements, carte</td></tr>
+  <tr><td class="num">7</td><td>Espace du responsable du pressoir</td><td>Réception des bennes, capacité du jour, historique et export, tableau de bord</td></tr>
+  <tr><td class="num">8</td><td>Espace du chef d'équipe</td><td>Départ, saisie par verger, retrait d'un verger, problèmes, livraison</td></tr>
+  <tr><td class="num">9</td><td>Espace du responsable logistique</td><td>Indisponibilités datées, calendrier des ressources, remplacements, approvisionnements</td></tr>
+  <tr><td class="num">10</td><td>Imports automatiques</td><td>Référentiels, météo, maturité, capacité ; contrôle de conformité, journal, planificateur dynamique</td></tr>
+</table>
+
+<h4>b) Déroulement réel</h4>
+<table class="compact">
+  <tr><th style="width:16%">Période</th><th style="width:34%">Étape</th><th>Livrable</th></tr>
+  <tr><td>jusqu'au 24/11</td><td>Étude préalable et conception</td><td>Spécification (acteurs, 34 cas d'utilisation, 10 règles de gestion), architecture, diagrammes UML, 42 maquettes d'écrans</td></tr>
+  <tr><td>25/11</td><td>Revue de conception et décisions techniques</td><td>22 décisions tranchées et consignées (<code>docs/05-decisions.md</code>) ; squelette du projet, connexion, inscription</td></tr>
+  <tr><td>26/11</td><td>Fonctionnalités 3 à 5</td><td>Espace administrateur, espace agriculteur, services communs, revue de sécurité</td></tr>
+  <tr><td>27/11</td><td>Fonctionnalités 6 et 7</td><td>Espaces du responsable de collecte et du responsable du pressoir</td></tr>
+  <tr><td>29/11</td><td>Fonctionnalités 8 à 10</td><td>Espaces du chef d'équipe et de la logistique, imports automatiques <em>(branche <code>feature/chef-logistique-imports</code>, fusionnée par la <em>pull request</em> n° 1)</em></td></tr>
+  <tr><td>08/12</td><td>Déploiement en 12 étapes</td><td>API en service Windows derrière Nginx, HTTPS, sécurité et performance vérifiées, accès public, pare-feu, sauvegardes, journaux, Prometheus et Grafana <em>(branche <code>feature/deploiement</code>, pull request n° 2)</em></td></tr>
+  <tr><td>09/12</td><td>Jeu de répliques MongoDB</td><td>Trois nœuds, transactions multi-documents, réplication et bascule vérifiées ; 200 tests rejoués au vert contre le jeu</td></tr>
+  <tr><td>10/12</td><td>Rapports</td><td>Rapport du module bases de données massives, puis le présent rapport</td></tr>
+</table>
+
+<h4>c) Répartition entre les trois étudiants</h4>
+<table class="compact">
+  <tr><th style="width:24%">Étudiant</th><th style="width:38%">Responsabilité principale</th><th>Responsabilité secondaire</th></tr>
+  <tr><td>Majd Chorfi</td><td>Socle de l'API (sécurité, comptes, jetons), espace administrateur, espace agriculteur, services communs</td><td>Écrans Angular correspondants, dépôt et conventions</td></tr>
+  <tr><td>Ayoub Kochtben</td><td>Espaces du responsable de collecte et du responsable du pressoir : planification, conflits de ressources, réceptions et tableaux de bord</td><td>Agrégations MongoDB des indicateurs</td></tr>
+  <tr><td>Mahran Hadj Salah</td><td>Espaces du chef d'équipe et de la logistique, imports automatiques planifiés, puis tout le déploiement et la supervision</td><td>Hébergement, sauvegardes, journaux, Grafana</td></tr>
+</table>
+<p>
+  Le découpage « un paquet par domaine » a permis ce travail en parallèle : chacun travaillait dans ses
+  dossiers, en passant par des branches et des <em>pull requests</em> pour revenir sur <code>main</code>.
+  Chaque étudiant a développé lui-même les écrans Angular de ses domaines, pour que l'interface ne repose
+  pas sur une seule personne.
+</p>
+
+<h4>d) Traçabilité des choix</h4>
+<p>
+  Toutes les décisions sont consignées au fil de l'eau dans un journal unique
+  (<code>docs/05-decisions.md</code>, mis à jour à chaque fonctionnalité) : décisions techniques,
+  compléments par fonctionnalité, points tranchés pendant le codage, et <strong>questions encore
+  ouvertes</strong>. Par exemple : le poids d'une benne réparti entre les vergers au prorata des quantités
+  récoltées ; une tournée annulée dont les demandes redeviennent « validées » ; la catégorie de qualité
+  calculée à partir de l'acidité plutôt que saisie. Le journal indique aussi ce qui reste à faire — le mode
+  hors connexion n'est pas traité, et l'e-mail récapitulatif présent dans les maquettes n'a pas été retenu
+  faute de décision sur l'envoi d'e-mails.
+</p>
+
+<!-- ======================= 3. CAS D'UTILISATION ======================= -->
+<h2>3. Diagramme de cas d'utilisation</h2>
+<p>
+  Les besoins sont décrits par <strong>34 cas d'utilisation</strong> (UC01 à UC71) répartis entre sept
+  acteurs humains et quatre systèmes externes simulés. La vue globale ci-dessous regroupe ces cas en huit
+  paquetages ; les quatre diagrammes suivants les détaillent acteur par acteur.
+</p>
+
+<figure class="paysage">
+  <img src="diagrams/uml/uc-0-global.png" alt="Diagramme de cas d'utilisation — vue globale">
+  <figcaption><strong>Figure 3 — Vue globale.</strong> Chaque paquetage regroupe les cas détaillés dans les
+  diagrammes des figures 4 à 7. Les acteurs humains sont à gauche et à droite du système ; les systèmes
+  externes (en gris) sont des acteurs secondaires.</figcaption>
+</figure>
+
+<figure class="paysage">
+  <img src="diagrams/uml/uc-1-commun.png" alt="Cas d'utilisation — visiteur et cas communs">
+  <figcaption><strong>Figure 4 — Visiteur et cas communs à tous les comptes.</strong> Carte publique,
+  informations, demande d'inscription (UC01–UC03) ; authentification, notifications, aide et visite guidée,
+  profil (UC04–UC07).</figcaption>
+</figure>
+
+<figure class="paysage">
+  <img src="diagrams/uml/uc-2-agriculteur.png" alt="Cas d'utilisation — agriculteur">
+  <figcaption><strong>Figure 5 — Agriculteur.</strong> Gérer ses vergers, déclarer une récolte planifiée ou
+  urgente, modifier ou annuler une demande, signaler maturité ou problème avec géolocalisation, suivre
+  l'avancement de ses collectes (UC10–UC14).</figcaption>
+</figure>
+
+<figure class="paysage">
+  <img src="diagrams/uml/uc-3-collecte-terrain.png" alt="Cas d'utilisation — responsable de collecte et chef d'équipe">
+  <figcaption><strong>Figure 6 — Responsable de collecte et chef d'équipe.</strong> Valider ou rejeter,
+  planifier une tournée, traiter une alerte, consulter la carte et le tableau de bord (UC20–UC23) ;
+  démarrer, saisir l'avancement et les quantités, mettre à jour l'état du verger, déclarer la livraison
+  (UC30–UC34).</figcaption>
+</figure>
+
+<figure class="paysage">
+  <img src="diagrams/uml/uc-4-logistique-pressoir-admin.png" alt="Cas d'utilisation — logistique, pressoir et administration">
+  <figcaption><strong>Figure 7 — Logistique, pressoir et administration.</strong> Ressources, calendrier et
+  approvisionnements (UC40–UC42) ; réception des bennes, publication de la capacité, tableau de bord
+  (UC50–UC52) ; comptes, inscriptions, paramétrage, supervision des imports (UC60–UC64) ; imports des
+  systèmes externes (UC70–UC71).</figcaption>
+</figure>
+
+<h3>3.1 Couverture des cas d'utilisation par l'API</h3>
+<p>
+  Le tableau suivant relie chaque cas d'utilisation au contrôleur Spring qui le réalise : c'est la preuve
+  que le modèle des besoins et le code sont bien alignés.
+</p>
+<table class="compact">
+  <tr><th style="width:9%">Cas</th><th style="width:32%">Intitulé</th><th>Contrôleur / service</th></tr>
+  <tr><td>UC01–03</td><td>Carte publique, informations, demande d'inscription</td><td><code>CartePubliqueController</code>, <code>InscriptionController</code></td></tr>
+  <tr><td>UC04</td><td>S'authentifier</td><td><code>ConnexionController</code> (+ <code>MotDePasseOublieController</code>)</td></tr>
+  <tr><td>UC05</td><td>Consulter ses notifications</td><td><code>NotificationController</code> + file STOMP</td></tr>
+  <tr><td>UC06–07</td><td>Aide, visite guidée, gérer son profil</td><td><code>ProfilController</code> (aide et visite côté Angular)</td></tr>
+  <tr><td>UC10</td><td>Gérer ses vergers</td><td><code>VergerController</code></td></tr>
+  <tr><td>UC11–12</td><td>Déclarer une récolte ; la modifier ou l'annuler</td><td><code>DemandeRecolteController</code></td></tr>
+  <tr><td>UC13</td><td>Signaler maturité ou problème (géolocalisé, photo)</td><td><code>SignalementController</code></td></tr>
+  <tr><td>UC14</td><td>Suivre l'avancement de ses collectes</td><td><code>DemandeRecolteController</code> (fiche enrichie par la tournée et la réception)</td></tr>
+  <tr><td>UC20</td><td>Valider ou rejeter une demande</td><td><code>DemandesCollecteController</code></td></tr>
+  <tr><td>UC21</td><td>Planifier une tournée</td><td><code>TourneesController</code> → <code>PlanificationService</code></td></tr>
+  <tr><td>UC22</td><td>Traiter une alerte</td><td><code>AlertesCollecteController</code></td></tr>
+  <tr><td>UC23</td><td>Carte et tableau de bord de la collecte</td><td><code>CarteCollecteController</code>, <code>TableauDeBordCollecteController</code></td></tr>
+  <tr><td>UC30–34</td><td>Tournées du chef d'équipe : départ, saisie, état du verger, livraison</td><td><code>EspaceChefEquipeController</code></td></tr>
+  <tr><td>UC40–41</td><td>Gérer les ressources, calendrier par ressource</td><td><code>RessourcesController</code>, <code>LogistiqueController</code></td></tr>
+  <tr><td>UC42</td><td>Gérer les approvisionnements</td><td><code>LogistiqueController</code> → <code>ApprovisionnementService</code></td></tr>
+  <tr><td>UC50–52</td><td>Réceptionner une benne, publier la capacité, tableau de bord</td><td><code>EspacePressoirController</code></td></tr>
+  <tr><td>UC60–61</td><td>Gérer comptes et rôles, valider les inscriptions</td><td><code>AdministrationComptesController</code>, <code>AdministrationInscriptionsController</code></td></tr>
+  <tr><td>UC62</td><td>Paramétrer le système</td><td><code>ParametresController</code></td></tr>
+  <tr><td>UC63</td><td>Superviser les imports</td><td><code>AdministrationImportsController</code></td></tr>
+  <tr><td>UC64</td><td>Tableau de bord global et supervision du serveur</td><td><code>AdministrationStatistiquesController</code>, <code>SupervisionController</code></td></tr>
+  <tr><td>UC70–71</td><td>Importer référentiels et données dynamiques</td><td><code>PlanificateurImports</code> → <code>ImportService</code> (acteurs secondaires)</td></tr>
+</table>
+
+<h3>3.2 Fiche détaillée — UC11 « Déclarer une récolte »</h3>
+<table>
+  <tr><td style="width:22%"><strong>Acteur principal</strong></td><td>Agriculteur adhérent</td></tr>
+  <tr><td><strong>Pré-conditions</strong></td><td>Compte actif et authentifié ; au moins un verger non archivé enregistré</td></tr>
+  <tr><td><strong>Scénario nominal</strong></td><td>
+    1. L'agriculteur ouvre « Déclarer une récolte ».<br>
+    2. Il choisit le verger, le type (planifiée ou urgente), la date souhaitée et la quantité estimée — proposée automatiquement à partir de la superficie et du rendement de la variété.<br>
+    3. Le serveur vérifie l'appartenance du verger, les règles de date et l'absence de demande déjà en cours.<br>
+    4. La demande est créée au statut <strong>SOUMISE</strong>, reçoit un numéro (D-0001…) et son premier changement d'état est historisé.<br>
+    5. Les responsables de collecte sont notifiés en temps réel, en priorité si la récolte est urgente.
+  </td></tr>
+  <tr><td><strong>Scénarios alternatifs</strong></td><td>
+    <strong>A1</strong> — Date trop tôt (planifiée pour aujourd'hui) ou hors de la campagne de récolte → <strong>400</strong>, message affiché sous le champ de date.<br>
+    <strong>A2</strong> — Verger appartenant à un autre agriculteur → <strong>403</strong> <code>VERGER_D_UN_AUTRE_AGRICULTEUR</code>.<br>
+    <strong>A3</strong> — Une demande active existe déjà pour ce verger et cette date → <strong>409</strong> <code>DEMANDE_EN_DOUBLE</code>.<br>
+    <strong>A4</strong> — Verger archivé → <strong>400</strong>, « Ce verger est archivé ».
+  </td></tr>
+  <tr><td><strong>Post-condition</strong></td><td>La demande est visible par l'agriculteur et apparaît dans la file de traitement du responsable de collecte</td></tr>
+  <tr><td><strong>Réalisation</strong></td><td><code>DemandeRecolteController.declarer</code> → <code>DemandeRecolteService.declarer</code> (figure 2) ; vérifié par 6 tests</td></tr>
+</table>
+
+<h3>3.3 Fiche détaillée — UC21 « Planifier une tournée »</h3>
+<table>
+  <tr><td style="width:22%"><strong>Acteur principal</strong></td><td>Responsable de collecte</td></tr>
+  <tr><td><strong>Scénario nominal</strong></td><td>
+    1. Il choisit une date ; le serveur ne propose que les <strong>chefs d'équipe libres</strong> et les <strong>ressources disponibles et non déjà affectées</strong> ce jour-là.<br>
+    2. Il sélectionne des demandes validées (urgentes en tête), le chef d'équipe, le pressoir de destination, puis affecte tracteurs, bennes et équipes d'ouvriers.<br>
+    3. À chaque modification de l'écran, le serveur renvoie conflits et avertissements (<code>POST /api/collecte/planification/verification</code>).<br>
+    4. À la création, les mêmes contrôles sont refaits ; la tournée est créée <strong>PLANIFIEE</strong>, les demandes passent <strong>PLANIFIEE</strong>, et agriculteurs et chef d'équipe sont prévenus.
+  </td></tr>
+  <tr><td><strong>Conflits (bloquants)</strong></td><td>
+    Demande qui n'est plus « validée » ; ressource déjà affectée ce jour-là (« TR-05 est déjà affecté à la tournée T-0040 ») ; ressource en panne, en révision, en congé ou couverte par une période d'indisponibilité ; chef d'équipe déjà en tournée → <strong>409</strong>. Date passée ou hors campagne → <strong>400</strong>.
+  </td></tr>
+  <tr><td><strong>Avertissements (non bloquants)</strong></td><td>
+    Capacité des bennes inférieure à la quantité estimée ; aucune benne, aucun tracteur ou aucun ouvrier ; date différente de la date souhaitée par l'agriculteur ; <strong>pressoir saturé</strong> ce jour-là — d'autres pressoirs encore disponibles sont alors proposés, du plus proche au plus éloigné du premier verger (requête <code>$nearSphere</code>).
+  </td></tr>
+  <tr><td><strong>Réalisation</strong></td><td><code>TourneesController</code> → <code>PlanificationService</code> (455 lignes, la règle métier la plus riche du projet) ; vérifié par <code>EspaceCollecteTest</code></td></tr>
+</table>
+
+<!-- ======================= 4. DIAGRAMME DE CLASSES ======================= -->
+<h2>4. Diagramme de classes</h2>
+<p>
+  Le modèle du domaine tourne autour de quatre classes : le <strong>Verger</strong> d'un agriculteur, la
+  <strong>DemandeRecolte</strong> qui le concerne, la <strong>Tournee</strong> qui regroupe plusieurs
+  demandes et les ressources affectées, et la <strong>Reception</strong> qui pèse chaque benne au pressoir.
+  Le diagramme ci-dessous reprend le code réellement écrit : seuls les attributs principaux sont affichés.
+</p>
+
+<figure>
+  <img src="diagrams/figures/diagramme-de-classes.png" alt="Diagramme de classes d'OliveConnect">
+  <figcaption><strong>Figure 8 — Diagramme de classes.</strong> Une boîte intérieure marquée ◆ est une
+  composition : la partie est stockée à l'intérieur de son tout (sous-document). Une flèche est une
+  association par identifiant. La tournée est le centre du modèle : elle référence les demandes, le
+  pressoir et les ressources, et range dans ses propres sous-documents tout ce qui se passe sur le terrain
+  (étapes, contrôles de départ, problèmes, remplacements, historique).</figcaption>
+</figure>
+
+<h3>4.1 Les classes principales</h3>
+<table class="compact">
+  <tr><th style="width:20%">Classe</th><th style="width:36%">Rôle</th><th>Parties imbriquées</th></tr>
+  <tr><td><code>Utilisateur</code></td><td>Compte d'une personne : identité, téléphone, mot de passe BCrypt, rôle unique, état du compte, pressoir de rattachement</td><td><code>InfosAgriculteur</code> (carte d'identité, délégation, numéro d'adhérent), <code>PreferencesNotification</code></td></tr>
+  <tr><td><code>Verger</code></td><td>Parcelle d'un agriculteur : code, position GeoJSON, superficie, nombre d'arbres, variété, niveau de maturité, état de récolte</td><td>—</td></tr>
+  <tr><td><code>DemandeRecolte</code></td><td>Demande déclarée pour un verger : type, date souhaitée, quantité estimée, statut, résultat au pressoir</td><td><code>ChangementStatut[]</code> — l'historique complet</td></tr>
+  <tr><td><code>Alerte</code></td><td>Signalement géolocalisé : type, position, distance au verger, description, photo, statut</td><td><code>Traitement[]</code> — chaque action de la coopérative</td></tr>
+  <tr><td><code>Tournee</code></td><td>Un jour, un chef d'équipe, un pressoir, des vergers à récolter et des ressources affectées</td><td><code>Etape[]</code>, <code>Affectation[]</code>, <code>ControleDepart[]</code>, <code>PresenceEquipe[]</code>, <code>Probleme[]</code>, <code>Remplacement[]</code>, <code>ChangementStatut[]</code></td></tr>
+  <tr><td><code>Reception</code></td><td>Pesée d'une benne : poids net, acidité, catégorie calculée, taux de remplissage</td><td><code>Part[]</code> — le poids réparti entre les vergers de la tournée</td></tr>
+  <tr><td><code>Ressource</code></td><td>Tracteur, benne, ouvrier ou matériel : code, état, capacité ou quantité, équipe</td><td>—</td></tr>
+  <tr><td><code>Pressoir</code> / <code>CapacitePressoir</code></td><td>Pressoir (position, capacité habituelle) et sa capacité publiée pour un jour donné</td><td>—</td></tr>
+  <tr><td><code>Variete</code>, <code>Equipe</code>, <code>Indisponibilite</code>, <code>Approvisionnement</code></td><td>Référentiels et objets de la logistique</td><td>—</td></tr>
+  <tr><td>Classes d'appui</td><td><code>Notification</code>, <code>MessageEnvoye</code>, <code>CodeReinitialisation</code>, <code>Compteur</code>, <code>Parametres</code>, <code>ImportDonnees</code>, <code>ReleveMeteo</code>, <code>ReleveMaturite</code></td><td>—</td></tr>
+</table>
+
+<h3>4.2 Les associations</h3>
+<table class="compact">
+  <tr><th style="width:42%">Association</th><th style="width:16%">Multiplicité</th><th>Nature</th></tr>
+  <tr><td>Utilisateur (agriculteur) → Verger</td><td>1 → 0..*</td><td>Référence <code>agriculteurId</code></td></tr>
+  <tr><td>Verger → Variete</td><td>* → 1</td><td>Référence + nom recopié pour l'affichage</td></tr>
+  <tr><td>Verger → DemandeRecolte</td><td>1 → 0..*</td><td>Référence <code>vergerId</code> + nom recopié</td></tr>
+  <tr><td>DemandeRecolte ◆ ChangementStatut</td><td>1 → 0..*</td><td>Composition (historique, jamais supprimé)</td></tr>
+  <tr><td>Verger → Alerte ; Alerte ◆ Traitement</td><td>1 → 0..* ; 1 → 0..*</td><td>Référence, puis composition</td></tr>
+  <tr><td>Tournee ◆ Etape ; Etape → DemandeRecolte</td><td>1 → 1..* ; * → 1</td><td>Composition, puis référence</td></tr>
+  <tr><td>Tournee ◆ Affectation ; Affectation → Ressource</td><td>1 → 0..* ; * → 1</td><td>Composition, puis référence</td></tr>
+  <tr><td>Tournee ◆ Probleme, Remplacement, ControleDepart</td><td>1 → 0..*</td><td>Composition (suivi du terrain)</td></tr>
+  <tr><td>Tournee → Utilisateur (chef d'équipe) et Pressoir</td><td>* → 1</td><td>Références — une tournée a exactement un chef et un pressoir</td></tr>
+  <tr><td>Reception → Tournee, Pressoir, Ressource (benne)</td><td>* → 1</td><td>Références</td></tr>
+  <tr><td>Reception ◆ Part</td><td>1 → 1..*</td><td>Composition : le poids d'une benne réparti par verger</td></tr>
+  <tr><td>Ressource → Equipe</td><td>* → 0..1</td><td>Référence (pour les ouvriers seulement)</td></tr>
+  <tr><td>Ressource → Indisponibilite, Approvisionnement</td><td>1 → 0..*</td><td>Références</td></tr>
+  <tr><td>Pressoir → CapacitePressoir</td><td>1 → 0..* (une par jour)</td><td>Référence, couple (pressoir, date) unique</td></tr>
+</table>
+
+<h3>4.3 Cycles de vie</h3>
+<p>
+  Trois objets ont un cycle de vie contrôlé par le serveur : la demande, la tournée et l'alerte. Aucune
+  transition n'est possible en dehors de celles du schéma, et <strong>chaque passage est inscrit dans
+  l'historique de l'objet</strong> avec la date et l'auteur réel de l'action.
+</p>
+
+<figure>
+  <img src="diagrams/figures/cycles-de-vie.png" alt="Cycles de vie de la demande et de la tournée">
+  <figcaption><strong>Figure 9 — Cycles de vie de la demande de récolte et de la tournée.</strong> Les deux
+  avancent ensemble : au départ de la tournée, ses demandes passent « en cours » ; à la dernière benne
+  pesée, la tournée est « clôturée » et ses demandes « terminées ». Une demande planifiée redevient
+  « validée » si sa tournée est annulée ou si le chef d'équipe retire son verger.</figcaption>
+</figure>
+<p>
+  L'alerte suit un cycle plus simple : <strong>ouverte → prise en charge → résolue</strong>, la résolution
+  exigeant un commentaire qui constitue la réponse lue par l'agriculteur. Un compte suit
+  <strong>en attente de validation → actif → désactivé</strong>, ou <strong>refusé</strong> avec un motif
+  obligatoire.
+</p>
+
+<h3>4.4 Du diagramme de classes aux documents MongoDB</h3>
+<p>
+  Le modèle objet n'est pas transposé tel quel : des <strong>règles de transformation</strong> décident, pour
+  chaque association, ce qui devient une collection, un sous-document ou une référence. Les 21 classes
+  persistantes donnent 21 collections.
+</p>
+<table class="compact">
+  <tr><th style="width:36%">Situation dans le diagramme de classes</th><th style="width:28%">Transformation</th><th>Exemple</th></tr>
+  <tr><td>Classe indépendante, consultée seule</td><td>Une collection</td><td><code>vergers</code>, <code>tournees</code>, <code>receptions</code></td></tr>
+  <tr><td>Composition 1 → peu, toujours lue avec son tout</td><td>Sous-document imbriqué</td><td><code>Tournee.etapes[]</code>, <code>Alerte.traitements[]</code></td></tr>
+  <tr><td>Association 1 → N non bornée, ou entité partagée</td><td>Référence par identifiant</td><td><code>vergers.agriculteurId</code></td></tr>
+  <tr><td>Héritage (agriculteur / membre du personnel)</td><td>Une seule collection, sous-document facultatif</td><td><code>utilisateurs.agriculteur</code>, absent pour le personnel</td></tr>
+  <tr><td>Attribut lu très souvent avec sa référence</td><td>Dénormalisation contrôlée (copie en lecture)</td><td><code>demandes_recolte.nomVerger</code>, reporté quand le verger est renommé</td></tr>
+  <tr><td>Historique d'états</td><td>Tableau imbriqué, ajout seulement</td><td><code>historique[]</code> de la demande et de la tournée</td></tr>
+  <tr><td>Données horodatées massives</td><td>Collection <em>time-series</em></td><td><code>releves_meteo</code>, <code>releves_maturite</code></td></tr>
+  <tr><td>Attribut géographique</td><td>GeoJSON + index <code>2dsphere</code></td><td><code>vergers.localisation</code>, <code>alertes.position</code></td></tr>
+</table>
+<div class="note">
+  <span class="titre">Le choix d'imbriquer plutôt que de référencer est aussi un choix d'architecture J2EE</span>
+  En rangeant les étapes et les affectations <em>dans</em> la tournée, une tournée complète se lit et
+  s'écrit en <strong>une seule opération</strong>, qui est atomique par nature dans MongoDB. Cela supprime
+  l'essentiel du besoin de transactions, et le verrou optimiste <code>@Version</code> traite le cas
+  restant : deux personnes qui modifient la même tournée au travers de deux requêtes HTTP distinctes.
+</div>
+
+<!-- ======================= 5. CODE SOURCE ======================= -->
+<h2>5. Mise à disposition du code source</h2>
+
+<h3>5.1 Dépôt GitHub</h3>
+<div class="note">
+  <span class="titre">Lien du dépôt — accès libre, sans compte</span>
+  <a class="lien" href="https://github.com/majdch22/OliveConnect"><strong>https://github.com/majdch22/OliveConnect</strong></a><br>
+  Dépôt <strong>public</strong> · branche par défaut <code>main</code> · code source complet du serveur, de
+  l'interface, des scripts de déploiement et de la documentation.
+</div>
+<p>
+  Le dépôt contient l'intégralité du projet, y compris le dossier de conception et le journal des décisions.
+  Le code peut être téléchargé en archive ZIP depuis la page d'accueil du dépôt (bouton <em>Code →
+  Download ZIP</em>) ou cloné avec Git.
+</p>
+<table class="compact">
+  <tr><th style="width:24%">Dossier</th><th>Contenu</th></tr>
+  <tr><td><code>backend/</code></td><td><strong>API Spring Boot 4.0</strong> (Java 21, Maven) : 210 classes, un paquet par domaine, 200 tests, configuration par profils</td></tr>
+  <tr><td><code>frontend/</code></td><td>Interface Angular 22 + Tailwind CSS 4 : 87 composants autonomes, 69 routes, intercepteur de jeton et gardes par rôle</td></tr>
+  <tr><td><code>data/</code></td><td>Sources externes simulées (JSON / CSV) lues par les imports planifiés, avec des exemples contenant volontairement des lignes invalides</td></tr>
+  <tr><td><code>deploiement/</code></td><td>Configuration Nginx, définitions de services Windows, tableaux Grafana, règles Prometheus et 22 scripts PowerShell d'installation et de vérification</td></tr>
+  <tr><td><code>docs/</code></td><td>Spécification, architecture, journal des décisions, plans de déploiement et d'hébergement, diagrammes UML (sources Python + PNG), maquettes, preuves de recette et rapports</td></tr>
+</table>
+
+<h3>5.2 Installer et lancer le projet</h3>
+<p>Pré-requis : Java 21, Node.js 24 et MongoDB. Maven n'a pas besoin d'être installé (le dépôt embarque <code>mvnw</code>).</p>
+<pre><span class="c"># 1. Récupérer le code</span>
+git clone https://github.com/majdch22/OliveConnect.git
+cd OliveConnect
+
+<span class="c"># 2. Lancer l'API — http://localhost:8081</span>
+cd backend
+./mvnw spring-boot:run           <span class="c"># Windows PowerShell : .\mvnw spring-boot:run</span>
+
+<span class="c"># 3. Lancer l'interface — http://localhost:4200 (/api et /ws sont relayés vers l'API)</span>
+cd ../frontend
+npm install                      <span class="c"># la première fois seulement</span>
+npm start
+
+<span class="c"># 4. Jouer les tests du serveur</span>
+cd ../backend &amp;&amp; ./mvnw test      <span class="c"># 200 tests</span></pre>
+<p>
+  Au premier démarrage, l'application crée le compte administrateur à partir de la configuration, puis — en
+  profil <code>dev</code> uniquement — un jeu de démonstration complet : comptes de chaque rôle, vergers,
+  demandes à différents états, tournées, pesées et imports déjà joués. Il n'y a aucun script SQL à exécuter
+  ni aucune donnée à charger à la main.
+</p>
+<div class="note attention">
+  <span class="titre">Deux réglages selon le poste</span>
+  <strong>Port occupé</strong> — l'API écoute sur 8081 (8080 est pris par Oracle sur nos postes). Si 8081
+  est également occupé, la variable <code>PORT_API</code> change le port de l'API <em>et</em> du relais
+  Angular.<br>
+  <strong>MongoDB</strong> — la configuration vise par défaut le jeu de répliques à trois nœuds
+  (ports 27018-27020). Pour une simple instance locale, il suffit de fournir
+  <code>MONGO_URI=mongodb://localhost:27017/oliveconnect</code>.
+</div>
+
+<h3>5.3 Comptes de démonstration</h3>
+<p>
+  Créés automatiquement en profil <code>dev</code>. Mot de passe commun : <strong><code>Olive2026!</code></strong>.
+</p>
+<table class="compact">
+  <tr><th style="width:36%">Identifiant</th><th style="width:28%">Rôle</th><th>Ce qu'il permet de montrer</th></tr>
+  <tr><td><code>administrateur@oliveconnect.tn</code></td><td>Administrateur</td><td>Inscriptions à valider, comptes, référentiels, paramètres, imports, supervision <em>(mot de passe propre, défini dans la configuration)</em></td></tr>
+  <tr><td><code>salma.chaabane@oliveconnect.tn</code></td><td>Responsable de collecte</td><td>File des demandes triée, planification avec conflits, signalements, carte</td></tr>
+  <tr><td><code>karim.trabelsi@oliveconnect.tn</code></td><td>Chef d'équipe</td><td>Une tournée du jour prête à démarrer et une tournée à venir</td></tr>
+  <tr><td><code>rim.gharbi@oliveconnect.tn</code></td><td>Responsable logistique</td><td>Stock de filets sous le seuil, un ouvrier en congé, une benne en panne affectée à une tournée</td></tr>
+  <tr><td><code>fethi.ayadi@oliveconnect.tn</code></td><td>Responsable du pressoir</td><td>Historique de pesées sur six jours et des bennes qui attendent leur pesée</td></tr>
+  <tr><td>Agriculteurs (ex. <code>ali.bensalah@oliveconnect.tn</code>)</td><td>Agriculteur</td><td>Vergers, déclaration d'une récolte, signalement avec photo, suivi jusqu'au poids reçu</td></tr>
+</table>
+
+<h3>5.4 Hébergement sur serveur</h3>
+<p>
+  En complément du dépôt, l'application est déployée sur un poste serveur Windows, <strong>sans
+  Docker</strong>, selon le schéma étudié en administration des serveurs web :
+</p>
+<ul>
+  <li><strong>Nginx 1.30</strong> en passerelle : fichiers de l'interface Angular, relais <code>/api</code> vers l'API, relais <code>/ws</code> en WebSocket, compression, cache des réponses publiques, en-têtes de sécurité, pages d'erreur personnalisées et restriction de <code>/actuator</code> au serveur lui-même ;</li>
+  <li><strong>API Spring Boot en service Windows</strong> (profil <code>prod</code>), à l'écoute sur <code>127.0.0.1</code> uniquement : seul Nginx lui parle ;</li>
+  <li><strong>MongoDB</strong> protégé par compte, <strong>sauvegardes <code>mongodump</code></strong> chaque nuit avec rotation sur sept jours, journaux avec rotation ;</li>
+  <li><strong>Supervision</strong> : Prometheus, Grafana et sondes de disponibilité ;</li>
+  <li><strong>Accès public</strong> par un tunnel ngrok vers l'entrée Nginx locale, avec certificat valide — ouvert à la demande pour une démonstration, fermé ensuite. Le site reste accessible sur le réseau local indépendamment du tunnel.</li>
+</ul>
+<div class="note attention">
+  <span class="titre">Lien d'accès au code : privilégier GitHub</span>
+  L'adresse publique du serveur dépend d'un tunnel ouvert manuellement et d'un poste allumé : elle est
+  démontrable mais pas permanente. <strong>Le lien de référence pour accéder au code source est donc le
+  dépôt GitHub</strong>, public et accessible à tout moment.
+</div>
+
+<!-- ======================= ANNEXE ======================= -->
+<h2>Annexe — Inventaire de l'API</h2>
+
+<h3>A.1 Principales adresses par espace</h3>
+<table class="compact">
+  <tr><th style="width:46%">Méthode et adresse</th><th>Ce qu'elle fait</th></tr>
+  <tr><td colspan="2"><strong>Public</strong></td></tr>
+  <tr><td><code>POST /api/connexion</code> · <code>POST /api/administration/connexion</code></td><td>Connexion des profils ; page séparée pour l'administrateur</td></tr>
+  <tr><td><code>POST /api/inscription</code> · <code>GET /api/inscription/delegations</code></td><td>Inscription d'un agriculteur ; liste des 16 délégations de Sfax</td></tr>
+  <tr><td><code>POST /api/mot-de-passe-oublie/{code|verification|nouveau}</code></td><td>Réinitialisation en trois étapes par code SMS</td></tr>
+  <tr><td><code>GET /api/public/vergers</code></td><td>Vergers de la carte publique, sans donnée personnelle</td></tr>
+  <tr><td colspan="2"><strong>Agriculteur</strong></td></tr>
+  <tr><td><code>GET|POST /api/agriculteur/vergers</code> · <code>PUT|DELETE /{id}</code> · <code>/{id}/archiver</code> · <code>/{id}/estimation</code></td><td>Gérer ses vergers, estimation automatique de la quantité</td></tr>
+  <tr><td><code>GET|POST /api/agriculteur/demandes</code> · <code>PUT /{id}</code> · <code>POST /{id}/annuler</code></td><td>Déclarer, modifier, annuler et suivre une récolte</td></tr>
+  <tr><td><code>GET|POST /api/agriculteur/signalements</code> · <code>POST /{id}/photo</code></td><td>Signaler maturité ou problème, joindre une photo</td></tr>
+  <tr><td colspan="2"><strong>Responsable de collecte</strong></td></tr>
+  <tr><td><code>GET /api/collecte/demandes</code> · <code>/compteurs</code> · <code>POST /{id}/valider</code> · <code>/{id}/rejeter</code></td><td>File de traitement triée, validation et rejet motivé</td></tr>
+  <tr><td><code>GET /api/collecte/planification/options</code> · <code>POST /planification/verification</code> · <code>POST /tournees</code></td><td>Ressources et chefs libres, contrôle en direct, création de la tournée</td></tr>
+  <tr><td><code>GET /api/collecte/tournees</code> · <code>POST /{id}/annuler</code></td><td>Tournées du jour, fiche, annulation motivée</td></tr>
+  <tr><td><code>GET /api/collecte/alertes</code> · <code>POST /{id}/prendre-en-charge</code> · <code>/{id}/resoudre</code> · <code>/{id}/demande-urgente</code></td><td>Traitement des signalements, création d'une récolte urgente</td></tr>
+  <tr><td><code>GET /api/collecte/carte</code> · <code>GET /api/collecte/tableau-de-bord</code></td><td>Carte filtrée sur la zone visible, indicateurs</td></tr>
+  <tr><td colspan="2"><strong>Chef d'équipe · Logistique · Pressoir</strong></td></tr>
+  <tr><td><code>GET /api/chef-equipe/tournees</code> · <code>POST /{id}/demarrer</code> · <code>PUT /{id}/etapes/{ordre}</code> · <code>POST /{id}/livrer</code></td><td>Départ, saisie par verger, retrait, problèmes, livraison</td></tr>
+  <tr><td><code>GET /api/logistique/accueil</code> · <code>/calendrier</code> · <code>POST /indisponibilites</code> · <code>POST /tournees/{id}/remplacements</code></td><td>À traiter, calendrier des ressources, indisponibilités, remplacements</td></tr>
+  <tr><td><code>GET /api/logistique/stocks</code> · <code>POST /approvisionnements</code> · <code>/{id}/recevoir</code></td><td>Stocks, seuils et commandes de matériel</td></tr>
+  <tr><td><code>GET /api/pressoir</code> · <code>/livraisons</code> · <code>POST /receptions</code> · <code>PUT /capacites/{date}</code> · <code>GET /tableau-de-bord</code></td><td>Tournées attendues, pesée d'une benne, capacité du jour, indicateurs et export CSV</td></tr>
+  <tr><td colspan="2"><strong>Administration et services communs</strong></td></tr>
+  <tr><td><code>GET|POST /api/administration/utilisateurs</code> · <code>/{id}/desactiver</code> · <code>/{id}/mot-de-passe</code></td><td>Comptes du personnel, désactivation, mot de passe provisoire</td></tr>
+  <tr><td><code>GET /api/administration/inscriptions</code> · <code>POST /{id}/accepter</code> · <code>/{id}/refuser</code></td><td>Validation des inscriptions, numéro d'adhérent attribué</td></tr>
+  <tr><td><code>GET /api/administration/referentiels/{varietes|pressoirs}</code> · <code>GET|PUT /parametres</code></td><td>Référentiels et paramètres de l'application</td></tr>
+  <tr><td><code>GET /api/administration/imports</code> · <code>/sources</code> · <code>POST /{source}/lancer</code> · <code>/{source}/verification</code></td><td>Journal des imports, lancement manuel, vérification d'un fichier sans l'enregistrer</td></tr>
+  <tr><td><code>GET /api/administration/supervision</code> · <code>GET|POST /sauvegardes</code></td><td>État du serveur, liste des sauvegardes, sauvegarde immédiate</td></tr>
+  <tr><td><code>GET /api/profil</code> · <code>PUT /mot-de-passe</code> · <code>/coordonnees</code> · <code>/preferences</code></td><td>Mon profil, commun à tous les rôles</td></tr>
+  <tr><td><code>GET /api/notifications</code> · <code>/nombre-non-lues</code> · <code>POST /{id}/lue</code> · <code>/tout-lire</code></td><td>Cloche et page des notifications</td></tr>
+</table>
+
+<h3>A.2 Répartition des 200 tests du serveur</h3>
+<div class="deux-colonnes">
+<ul>
+  <li><code>EspaceAgriculteurTest</code> — 21</li>
+  <li><code>AdministrationComptesControllerTest</code> — 21</li>
+  <li><code>EspaceCollecteTest</code> — 19</li>
+  <li><code>ConnexionServiceTest</code> — 11</li>
+  <li><code>ReferentielsControllerTest</code> — 10</li>
+  <li><code>RessourcesControllerTest</code> — 9</li>
+  <li><code>ImportsTest</code> — 9</li>
+  <li><code>EspacePressoirTest</code> — 9</li>
+  <li><code>EspaceChefEquipeTest</code> — 9</li>
+  <li><code>AdministrationInscriptionsControllerTest</code> — 9</li>
+  <li><code>SecuriteTest</code> — 8</li>
+  <li><code>InscriptionControllerTest</code> — 8</li>
+  <li><code>ConnexionControllerTest</code> — 8</li>
+  <li><code>EspaceLogistiqueTest</code> — 7</li>
+  <li><code>ParametresControllerTest</code> — 6</li>
+  <li><code>MotDePasseOublieTest</code> — 6</li>
+  <li><code>SupervisionControllerTest</code> — 5</li>
+  <li><code>NotificationTest</code> — 5</li>
+  <li><code>ProfilTest</code> — 4</li>
+  <li><code>IdentifiantsTest</code> — 4</li>
+  <li><code>UtilisateurTest</code> — 3</li>
+  <li><code>CompteurServiceTest</code> — 3</li>
+  <li><code>TempsReelTest</code> — 2</li>
+  <li><code>MesuresPrometheusTest</code> — 2</li>
+  <li><code>CarteControllerTest</code> — 1</li>
+  <li><code>OliveConnectApplicationTests</code> — 1</li>
+</ul>
+</div>
+<p style="margin-top:4mm">
+  <strong>Résultat de la dernière exécution complète (09/12/2026, contre le jeu de répliques MongoDB) :
+  200 tests, 0 échec, 0 erreur, 0 ignoré.</strong>
+</p>
+
+</body>
+</html>
